@@ -1,0 +1,125 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\KategoriIndikator;
+use App\Models\ProgramStudi;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+
+class MasterDataSeeder extends Seeder
+{
+    public function run(): void
+    {
+        // 1. Master Role
+        $roles = [
+            ['id' => 1, 'kode_role' => 'gjm', 'nama_role' => 'Gugus Jaminan Mutu FSTI', 'perlu_login' => true],
+            ['id' => 2, 'kode_role' => 'fakultas', 'nama_role' => 'Pimpinan / Admin FSTI', 'perlu_login' => true],
+            ['id' => 3, 'kode_role' => 'mahasiswa', 'nama_role' => 'Mahasiswa FSTI', 'perlu_login' => true],
+            ['id' => 4, 'kode_role' => 'tendik', 'nama_role' => 'Tenaga Kependidikan', 'perlu_login' => true],
+            ['id' => 5, 'kode_role' => 'dosen', 'nama_role' => 'Dosen FSTI', 'perlu_login' => true],
+            ['id' => 6, 'kode_role' => 'mitra', 'nama_role' => 'Mitra Kerja Sama / Pengguna Lulusan', 'perlu_login' => false],
+        ];
+
+        foreach ($roles as $r) {
+            Role::updateOrCreate(['id' => $r['id']], $r);
+        }
+
+        // 2. Master Program Studi FSTI ITK
+        $prodis = [
+            ['id' => 1, 'kode_prodi' => 'IF', 'nama_prodi' => 'Informatika', 'jenjang' => 'S1'],
+            ['id' => 2, 'kode_prodi' => 'SI', 'nama_prodi' => 'Sistem Informasi', 'jenjang' => 'S1'],
+            ['id' => 3, 'kode_prodi' => 'MT', 'nama_prodi' => 'Matematika', 'jenjang' => 'S1'],
+            ['id' => 4, 'kode_prodi' => 'AS', 'nama_prodi' => 'Aktuaria', 'jenjang' => 'S1'],
+            ['id' => 5, 'kode_prodi' => 'SD', 'nama_prodi' => 'Sains Data', 'jenjang' => 'S1'],
+            ['id' => 6, 'kode_prodi' => 'BD', 'nama_prodi' => 'Bisnis Digital', 'jenjang' => 'S1'],
+        ];
+
+        foreach ($prodis as $p) {
+            ProgramStudi::updateOrCreate(['id' => $p['id']], $p);
+        }
+
+        // 3. Master Kategori Indikator Mutu ServQual
+        $indikators = [
+            ['id' => 1, 'kode_indikator' => 'TANGIBLE', 'nama_indikator' => 'Bukti Fisik (Tangibles)', 'deskripsi' => 'Kondisi sarana, prasarana, ruang kelas, laboratorium, dan fasilitas teknologi FSTI'],
+            ['id' => 2, 'kode_indikator' => 'RELIABILITY', 'nama_indikator' => 'Keandalan (Reliability)', 'deskripsi' => 'Kemampuan dosen dan tenaga kependidikan dalam memberikan layanan akademik secara akurat dan konsisten'],
+            ['id' => 3, 'kode_indikator' => 'RESPONSIVENESS', 'nama_indikator' => 'Daya Tanggap (Responsiveness)', 'deskripsi' => 'Kecepatan dan kesiapan petugas/dosen dalam merespons kendala dan kebutuhan mahasiswa'],
+            ['id' => 4, 'kode_indikator' => 'ASSURANCE', 'nama_indikator' => 'Kepastian & Jaminan (Assurance)', 'deskripsi' => 'Kompetensi, keramahan, dan jaminan keamanan/kejelasan regulasi di lingkungan FSTI'],
+            ['id' => 5, 'kode_indikator' => 'EMPATHY', 'nama_indikator' => 'Empati (Empathy)', 'deskripsi' => 'Perhatian tulus dan kepedulian terhadap keluhan serta aspirasi mahasiswa'],
+        ];
+
+        foreach ($indikators as $ind) {
+            KategoriIndikator::updateOrCreate(['id' => $ind['id']], $ind);
+        }
+
+        // 4. Akun Pengguna Sesuai Kebutuhan
+        $users = [
+            // A. Akun Admin GJM
+            [
+                'id' => 1,
+                'role_id' => 1, // GJM
+                'program_studi_id' => null,
+                'nomor_induk' => 'gjm_fsti',
+                'nama_lengkap' => 'Tim Gugus Jaminan Mutu FSTI',
+                'email' => 'gjm.fsti@itk.ac.id',
+                'password_hash' => Hash::make('gjm_fsti'),
+                'angkatan' => null,
+                'status_aktif' => true,
+            ],
+            // B. Akun Admin FSTI / Pimpinan Fakultas
+            [
+                'id' => 2,
+                'role_id' => 2, // Admin FSTI / Dekanat
+                'program_studi_id' => null,
+                'nomor_induk' => 'admin_fsti',
+                'nama_lengkap' => 'Pimpinan & Manajemen FSTI',
+                'email' => 'admin.fsti@itk.ac.id',
+                'password_hash' => Hash::make('admin_fsti'),
+                'angkatan' => null,
+                'status_aktif' => true,
+            ],
+            // C. Akun Mahasiswa 1 (Sistem Informasi) - Password = NIM
+            [
+                'id' => 3,
+                'role_id' => 3, // Mahasiswa
+                'program_studi_id' => 2, // Sistem Informasi
+                'nomor_induk' => '10211003',
+                'nama_lengkap' => 'Ahmad Daffa',
+                'email' => '10211003@student.itk.ac.id',
+                'password_hash' => Hash::make('10211003'), // Password sama dengan NIM
+                'angkatan' => '2021',
+                'status_aktif' => true,
+            ],
+            // D. Akun Mahasiswa 2 (Informatika) - Password = NIM
+            [
+                'id' => 4,
+                'role_id' => 3, // Mahasiswa
+                'program_studi_id' => 1, // Informatika
+                'nomor_induk' => '10211025',
+                'nama_lengkap' => 'Siti Rahmawati',
+                'email' => '10211025@student.itk.ac.id',
+                'password_hash' => Hash::make('10211025'), // Password sama dengan NIM
+                'angkatan' => '2021',
+                'status_aktif' => true,
+            ],
+            // E. Akun Dosen (Password = NIP)
+            [
+                'id' => 5,
+                'role_id' => 5, // Dosen
+                'program_studi_id' => 1, // Informatika
+                'nomor_induk' => '199002152019031005',
+                'nama_lengkap' => 'Dr. Hendra Wijaya, S.Kom., M.T.',
+                'email' => 'hendra.wijaya@lecturer.itk.ac.id',
+                'password_hash' => Hash::make('199002152019031005'), // Password sama dengan NIP
+                'angkatan' => null,
+                'status_aktif' => true,
+            ],
+        ];
+
+        foreach ($users as $u) {
+            User::updateOrCreate(['nomor_induk' => $u['nomor_induk']], $u);
+        }
+    }
+}

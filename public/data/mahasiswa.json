@@ -1,0 +1,222 @@
+[
+  {
+    "id": 1,
+    "nim": "210605110001",
+    "nama": "Ahmad Fajar Prasetyo",
+    "email": "ahmad.fajar@student.fsti.ac.id",
+    "prodi": "Teknik Informatika",
+    "angkatan": "2021",
+    "jenis_kelamin": "L",
+    "no_hp": "081234567890",
+    "alamat": "Jl. Merdeka No. 45, Bandung"
+  },
+  {
+    "id": 2,
+    "nim": "210605110002",
+    "nama": "Siti Nur Aisyah",
+    "email": "siti.aisyah@student.fsti.ac.id",
+    "prodi": "Sistem Informasi",
+    "angkatan": "2021",
+    "jenis_kelamin": "P",
+    "no_hp": "081298765432",
+    "alamat": "Jl. Diponegoro No. 12, Surabaya"
+  },
+  {
+    "id": 3,
+    "nim": "210605110003",
+    "nama": "Muhammad Rizky Ramadhan",
+    "email": "rizky.ramadhan@student.fsti.ac.id",
+    "prodi": "Teknik Informatika",
+    "angkatan": "2021",
+    "jenis_kelamin": "L",
+    "no_hp": "081377889900",
+    "alamat": "Jl. Setiabudhi No. 89, Bandung"
+  },
+  {
+    "id": 4,
+    "nim": "210605110004",
+    "nama": "Dewi Anggraini",
+    "email": "dewi.anggraini@student.fsti.ac.id",
+    "prodi": "Sistem Informasi",
+    "angkatan": "2021",
+    "jenis_kelamin": "P",
+    "no_hp": "085611223344",
+    "alamat": "Jl. Sukajadi No. 15, Bandung"
+  },
+  {
+    "id": 5,
+    "nim": "220605110015",
+    "nama": "Rizky Dwi Pratama",
+    "email": "rizky.dwi@student.fsti.ac.id",
+    "prodi": "Rekayasa Perangkat Lunak",
+    "angkatan": "2022",
+    "jenis_kelamin": "L",
+    "no_hp": "085712348765",
+    "alamat": "Jl. Dago Asri No. 8, Bandung"
+  },
+  {
+    "id": 6,
+    "nim": "220605110022",
+    "nama": "Nabila Putri Zahra",
+    "email": "nabila.putri@student.fsti.ac.id",
+    "prodi": "Sains Data",
+    "angkatan": "2022",
+    "jenis_kelamin": "P",
+    "no_hp": "087812398711",
+    "alamat": "Jl. Kaliurang KM 5, Yogyakarta"
+  },
+  {
+    "id": 7,
+    "nim": "220605110025",
+    "nama": "Fikri Haikal",
+    "email": "fikri.haikal@student.fsti.ac.id",
+    "prodi": "Teknik Informatika",
+    "angkatan": "2022",
+    "jenis_kelamin": "L",
+    "no_hp": "081922334455",
+    "alamat": "Jl. Gejayan No. 20, Sleman"
+  },
+  {
+    "id": 8,
+    "nim": "220605110030",
+    "nama": "Alisha Khairunnisa",
+    "email": "alisha.khair@student.fsti.ac.id",
+    "prodi": "Teknologi Informasi",
+    "angkatan": "2022",
+    "jenis_kelamin": "P",
+    "no_hp": "082266778899",
+    "alamat": "Jl. Riau No. 55, Pekanbaru"
+  },
+  {
+    "id": 9,
+    "nim": "230605110034",
+    "nama": "Dimas Arya Pamungkas",
+    "email": "dimas.arya@student.fsti.ac.id",
+    "prodi": "Teknik Informatika",
+    "angkatan": "2023",
+    "jenis_kelamin": "L",
+    "no_hp": "082155667788",
+    "alamat": "Jl. Sudirman No. 101, Jakarta Selatan"
+  },
+  {
+    "id": 10,
+    "nim": "230605110045",
+    "nama": "Tiara Maharani",
+    "email": "tiara.maharani@student.fsti.ac.id",
+    "prodi": "Teknologi Informasi",
+    "angkatan": "2023",
+    "jenis_kelamin": "P",
+    "no_hp": "089611223344",
+    "alamat": "Jl. Gajah Mada No. 17, Semarang"
+  },
+  {
+    "id": 11,
+    "nim": "230605110050",
+    "nama": "Bayu Aditya Pratama",
+    "email": "bayu.aditya@student.fsti.ac.id",
+    "prodi": "Rekayasa Perangkat Lunak",
+    "angkatan": "2023",
+    "jenis_kelamin": "L",
+    "no_hp": "085877889911",
+    "alamat": "Jl. Pahlawan No. 4, Bogor"
+  },
+  {
+    "id": 12,
+    "nim": "230605110055",
+    "nama": "Putri Ayu Wandira",
+    "email": "putri.ayu@student.fsti.ac.id",
+    "prodi": "Sistem Informasi",
+    "angkatan": "2023",
+    "jenis_kelamin": "P",
+    "no_hp": "087744556677",
+    "alamat": "Jl. Pemuda No. 78, Semarang"
+  },
+  {
+    "id": 13,
+    "nim": "240605110008",
+    "nama": "Bagus Wicaksono",
+    "email": "bagus.wicaksono@student.fsti.ac.id",
+    "prodi": "Teknik Elektro",
+    "angkatan": "2024",
+    "jenis_kelamin": "L",
+    "no_hp": "083899887766",
+    "alamat": "Jl. Malioboro No. 25, Yogyakarta"
+  },
+  {
+    "id": 14,
+    "nim": "240605110019",
+    "nama": "Anisa Rahmawati",
+    "email": "anisa.rahma@student.fsti.ac.id",
+    "prodi": "Sains Data",
+    "angkatan": "2024",
+    "jenis_kelamin": "P",
+    "no_hp": "085233445566",
+    "alamat": "Jl. Soekarno Hatta No. 88, Malang"
+  },
+  {
+    "id": 15,
+    "nim": "240605110023",
+    "nama": "Farhan Maulana",
+    "email": "farhan.maulana@student.fsti.ac.id",
+    "prodi": "Teknik Informatika",
+    "angkatan": "2024",
+    "jenis_kelamin": "L",
+    "no_hp": "081266554433",
+    "alamat": "Jl. Veteran No. 34, Malang"
+  },
+  {
+    "id": 16,
+    "nim": "240605110031",
+    "nama": "Syifa Azzahra",
+    "email": "syifa.azzahra@student.fsti.ac.id",
+    "prodi": "Teknologi Informasi",
+    "angkatan": "2024",
+    "jenis_kelamin": "P",
+    "no_hp": "081399001122",
+    "alamat": "Jl. Cihampelas No. 67, Bandung"
+  },
+  {
+    "id": 17,
+    "nim": "240605110042",
+    "nama": "Yoga Pratama Nugraha",
+    "email": "yoga.pratama@student.fsti.ac.id",
+    "prodi": "Sistem Informasi",
+    "angkatan": "2024",
+    "jenis_kelamin": "L",
+    "no_hp": "085912345678",
+    "alamat": "Jl. Ahmad Yani No. 120, Surabaya"
+  },
+  {
+    "id": 18,
+    "nim": "240605110058",
+    "nama": "Clarissa Amanda",
+    "email": "clarissa.amanda@student.fsti.ac.id",
+    "prodi": "Sains Data",
+    "angkatan": "2024",
+    "jenis_kelamin": "P",
+    "no_hp": "089533221144",
+    "alamat": "Jl. Basuki Rahmat No. 9, Surabaya"
+  },
+  {
+    "id": 19,
+    "nim": "240605110065",
+    "nama": "Gilang Ramadhan",
+    "email": "gilang.ramadhan@student.fsti.ac.id",
+    "prodi": "Teknik Informatika",
+    "angkatan": "2024",
+    "jenis_kelamin": "L",
+    "no_hp": "087855667788",
+    "alamat": "Jl. Gatot Subroto No. 50, Solo"
+  },
+  {
+    "id": 20,
+    "nim": "240605110072",
+    "nama": "Zahra Amelia",
+    "email": "zahra.amelia@student.fsti.ac.id",
+    "prodi": "Rekayasa Perangkat Lunak",
+    "angkatan": "2024",
+    "jenis_kelamin": "P",
+    "no_hp": "082344556677",
+    "alamat": "Jl. Slamet Riyadi No. 12, Solo"
+  }
+]
