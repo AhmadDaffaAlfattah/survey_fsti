@@ -3,62 +3,109 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Masuk ke Portal — Survei Kepuasan FSTI ITK</title>
-    <!-- Google Fonts: Plus Jakarta Sans (TailwindAdmin default) -->
+    @php
+        $activeRole = $role ?? request('role', 'responden');
+        $isFakultas = ($activeRole === 'fakultas' || $activeRole === 'admin');
+        $isGjm = ($activeRole === 'gjm');
+        $isResponden = (!$isFakultas && !$isGjm);
+
+        $roleTitle = $isFakultas ? 'Admin FSTI' : ($isGjm ? 'Gugus Jaminan Mutu (GJM)' : 'Mahasiswa & Dosen');
+        $badgeClass = $isFakultas ? 'fakultas' : ($isGjm ? 'gjm' : 'responden');
+        $placeholderText = $isFakultas ? 'Masukkan username Admin FSTI' : ($isGjm ? 'Masukkan username Admin GJM' : 'Masukkan NIM / NIP Anda');
+    @endphp
+    <title>Masuk sebagai {{ $roleTitle }} — Survei FSTI ITK</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('images/logo-fsti.jpg') }}">
+    <!-- Google Fonts: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- TailwindAdmin UI Stylesheet -->
     <link rel="stylesheet" href="{{ asset('css/tailwindadmin.css') }}">
+    <!-- Auth Login Stylesheet -->
+    <link rel="stylesheet" href="{{ asset('css/auth-login.css') }}">
 </head>
 <body class="auth-page">
 
-    <!-- Header -->
+    <div class="ambient-glow-login"></div>
+
+    <!-- Top Navigation Header (Menyatu dengan warna background, tombol Keluar di kiri) -->
     <header class="topbar-login">
-        <a href="/" class="brand-link">
-            <div class="brand-logo-icon">F</div>
-            <div class="brand-title-box">
-                <h1>FSTI ITK Survei</h1>
-                <p>Sistem Informasi Penjaminan Mutu</p>
+        <div class="topbar-left-group">
+            <a href="{{ route('login') }}" class="btn-topbar-exit" title="Keluar dan kembali ke pemilihan jenis login">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                <span>Keluar</span>
+            </a>
+            <div class="topbar-divider"></div>
+            <a href="{{ route('login') }}" class="brand-link">
+                <div class="brand-logo-icon" style="overflow: hidden; padding: 0; background: #1d4ed8;">
+                    <img src="{{ asset('images/logo-fsti.jpg') }}" alt="Logo FSTI ITK" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                </div>
+                <div class="brand-title-box">
+                    <h1>FSTI ITK Survei</h1>
+                    <p>Sistem Informasi Penjaminan Mutu</p>
+                </div>
+            </a>
+        </div>
+        <!-- <div class="topbar-right-group">
+            <div class="campus-badge-top">
+                <span></span>
+                <span>Institut Teknologi Kalimantan</span>
             </div>
-        </a>
-        <a href="/" class="back-link">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
-            <span>Kembali ke Portal</span>
-        </a>
+        </div> -->
     </header>
 
-    <!-- Main Card Box (TailwindAdmin Style) -->
+    <!-- Main Card Box -->
     <div class="login-wrapper">
         <div class="login-header">
-            <h2>Masuk ke Akun</h2>
-            <p id="subheadingText">Gunakan NIM (Mahasiswa) atau NIP (Dosen) untuk memulai pengisian kuesioner.</p>
-        </div>
-
-        <!-- Role Tabs -->
-        <div class="role-tabs">
-            <button type="button" class="role-tab-btn active" id="tabMhs" onclick="selectRole('mhs')">
-                🎓 Mahasiswa & Dosen
-            </button>
-            <button type="button" class="role-tab-btn" id="tabPengelola" onclick="selectRole('pengelola')">
-                🛡️ Pengelola (Admin & GJM)
-            </button>
+            @if($isFakultas)
+                <div class="role-badge-header fakultas">
+                    <span>🏛️</span>
+                    <span>Pimpinan Fakultas & Dekanat</span>
+                </div>
+                <h2>Masuk Admin FSTI</h2>
+                <p id="subheadingText">Portal Business Intelligence (BI) dan tindak lanjut evaluasi mutu FSTI.</p>
+            @elseif($isGjm)
+                <div class="role-badge-header gjm">
+                    <span>🛡️</span>
+                    <span>Gugus Jaminan Mutu (GJM)</span>
+                </div>
+                <h2>Masuk Admin GJM</h2>
+                <p id="subheadingText">Portal pengelolaan kuesioner, periode survei, dan perumusan rekomendasi mutu.</p>
+            @else
+                <div class="role-badge-header responden">
+                    <span>🎓</span>
+                    <span>Akses Responden</span>
+                </div>
+                <h2>Masuk Mahasiswa & Dosen</h2>
+                <p id="subheadingText">Gunakan NIM (Mahasiswa) atau NIP (Dosen) untuk memulai pengisian kuesioner.</p>
+            @endif
         </div>
 
         <div class="login-body">
             <!-- Alert Error -->
             <div class="alert-error" id="loginAlert">
-                NIM / NIP atau password salah.
+                {{ $isResponden ? 'NIM / NIP atau password salah.' : 'Username atau password salah.' }}
             </div>
 
             <form id="formLogin" onsubmit="handleLoginSubmit(event)">
                 <div class="form-group">
-                    <label class="form-label" id="labelIdentifier">Nomor Induk Mahasiswa / NIP</label>
+                    <label class="form-label" id="labelIdentifier">
+                        @if($isFakultas)
+                            Username Admin FSTI
+                        @elseif($isGjm)
+                            Username Admin GJM
+                        @else
+                            Nomor Induk Mahasiswa (NIM) / NIP
+                        @endif
+                    </label>
                     <input 
                         type="text" 
                         id="inputIdentifier" 
                         class="form-input" 
-                        placeholder="Masukkan NIM Anda (contoh: 10211003)" 
+                        placeholder="{{ $placeholderText }}" 
                         required 
                         autofocus
                     >
@@ -73,10 +120,12 @@
                         placeholder="Masukkan password Anda" 
                         required
                     >
-                    <div class="helper-text" id="passwordHelper">
-                        <span>💡</span>
-                        <span><strong>Petunjuk:</strong> Untuk mahasiswa & dosen, password default sama dengan NIM / NIP Anda.</span>
-                    </div>
+                    @if($isResponden)
+                        <div class="helper-text" id="passwordHelper">
+                            <span>💡</span>
+                            <span><strong>Petunjuk:</strong> Untuk mahasiswa & dosen, password default sama dengan NIM / NIP Anda.</span>
+                        </div>
+                    @endif
                 </div>
 
                 <button type="submit" class="btn-submit-login" id="btnSubmit">
@@ -84,32 +133,6 @@
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
                 </button>
             </form>
-
-            <!-- 1-Click Demo Shortcut Box -->
-            <div class="demo-box">
-                <div class="demo-title">
-                    <span>⚡ Akses Uji Coba Cepat</span>
-                    <span style="font-weight: 500;">(Klik untuk isi)</span>
-                </div>
-                <div class="demo-chips">
-                    <button type="button" class="demo-btn" onclick="fillDemo('10211003', '10211003', 'mhs')">
-                        <span>🎓 <strong>Ahmad Daffa</strong> (Mahasiswa SI)</span>
-                        <span class="badge">NIM: 10211003</span>
-                    </button>
-                    <button type="button" class="demo-btn" onclick="fillDemo('admin_fsti', 'admin_fsti', 'pengelola')">
-                        <span>🏛️ <strong>Admin FSTI</strong> (Pimpinan Fakultas)</span>
-                        <span class="badge">User: admin_fsti</span>
-                    </button>
-                    <button type="button" class="demo-btn" onclick="fillDemo('gjm_fsti', 'gjm_fsti', 'pengelola')">
-                        <span>🛡️ <strong>Admin GJM</strong> (Penjaminan Mutu)</span>
-                        <span class="badge">User: gjm_fsti</span>
-                    </button>
-                    <button type="button" class="demo-btn" onclick="fillDemo('199002152019031005', '199002152019031005', 'mhs')">
-                        <span>👨‍🏫 <strong>Dosen FSTI</strong> (Informatika)</span>
-                        <span class="badge">NIP: 19900215...</span>
-                    </button>
-                </div>
-            </div>
         </div>
     </div>
 
@@ -119,40 +142,6 @@
     </div>
 
     <script>
-        let currentTab = 'mhs';
-
-        function selectRole(tab) {
-            currentTab = tab;
-            document.getElementById('tabMhs').classList.toggle('active', tab === 'mhs');
-            document.getElementById('tabPengelola').classList.toggle('active', tab === 'pengelola');
-
-            const labelId = document.getElementById('labelIdentifier');
-            const inputId = document.getElementById('inputIdentifier');
-            const passHelper = document.getElementById('passwordHelper');
-            const subheading = document.getElementById('subheadingText');
-
-            if (tab === 'mhs') {
-                labelId.innerText = 'Nomor Induk Mahasiswa (NIM) / NIP';
-                inputId.placeholder = 'Masukkan NIM atau NIP (contoh: 10211003)';
-                passHelper.style.display = 'flex';
-                subheading.innerText = 'Gunakan NIM (Mahasiswa) atau NIP (Dosen) untuk memulai pengisian kuesioner.';
-            } else {
-                labelId.innerText = 'Username Pengelola';
-                inputId.placeholder = 'contoh: admin_fsti atau gjm_fsti';
-                passHelper.style.display = 'none';
-                subheading.innerText = 'Portal khusus manajemen Dekanat FSTI dan Gugus Jaminan Mutu.';
-            }
-
-            document.getElementById('loginAlert').style.display = 'none';
-        }
-
-        function fillDemo(identifier, password, tab) {
-            selectRole(tab);
-            document.getElementById('inputIdentifier').value = identifier;
-            document.getElementById('inputPassword').value = password;
-            document.getElementById('loginAlert').style.display = 'none';
-        }
-
         async function handleLoginSubmit(e) {
             e.preventDefault();
             const btn = document.getElementById('btnSubmit');
@@ -192,7 +181,7 @@
                     btn.innerHTML = `<span>Masuk Sekarang</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>`;
                 }
             } catch (err) {
-                alertBox.innerText = 'Terjadi gangguan koneksi ke server. Pastikan server Laravel aktif.';
+                alertBox.innerText = 'Terjadi gangguan koneksi ke server. Pastikan server aktif.';
                 alertBox.style.display = 'block';
                 btn.disabled = false;
                 btn.innerHTML = `<span>Masuk Sekarang</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>`;

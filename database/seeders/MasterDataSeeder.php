@@ -3,6 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\KategoriIndikator;
+use App\Models\Kuisioner;
+use App\Models\PeriodeSurvei;
 use App\Models\ProgramStudi;
 use App\Models\Role;
 use App\Models\User;
@@ -27,14 +29,16 @@ class MasterDataSeeder extends Seeder
             Role::updateOrCreate(['id' => $r['id']], $r);
         }
 
-        // 2. Master Program Studi FSTI ITK
+        // 2. Master 8 Program Studi S1 FSTI ITK
         $prodis = [
             ['id' => 1, 'kode_prodi' => 'IF', 'nama_prodi' => 'Informatika', 'jenjang' => 'S1'],
             ['id' => 2, 'kode_prodi' => 'SI', 'nama_prodi' => 'Sistem Informasi', 'jenjang' => 'S1'],
             ['id' => 3, 'kode_prodi' => 'MT', 'nama_prodi' => 'Matematika', 'jenjang' => 'S1'],
-            ['id' => 4, 'kode_prodi' => 'AS', 'nama_prodi' => 'Aktuaria', 'jenjang' => 'S1'],
-            ['id' => 5, 'kode_prodi' => 'SD', 'nama_prodi' => 'Sains Data', 'jenjang' => 'S1'],
+            ['id' => 4, 'kode_prodi' => 'AS', 'nama_prodi' => 'Ilmu Aktuaria', 'jenjang' => 'S1'],
+            ['id' => 5, 'kode_prodi' => 'ST', 'nama_prodi' => 'Statistika', 'jenjang' => 'S1'],
             ['id' => 6, 'kode_prodi' => 'BD', 'nama_prodi' => 'Bisnis Digital', 'jenjang' => 'S1'],
+            ['id' => 7, 'kode_prodi' => 'FS', 'nama_prodi' => 'Fisika', 'jenjang' => 'S1'],
+            ['id' => 8, 'kode_prodi' => 'TE', 'nama_prodi' => 'Teknik Elektro', 'jenjang' => 'S1'],
         ];
 
         foreach ($prodis as $p) {
@@ -120,6 +124,38 @@ class MasterDataSeeder extends Seeder
 
         foreach ($users as $u) {
             User::updateOrCreate(['nomor_induk' => $u['nomor_induk']], $u);
+        }
+
+        // 5. Wadah Periode Survei & Kuesioner Aktif (tanpa data dummy jawaban/pertanyaan/tindak lanjut)
+        $gjmUser = User::where('nomor_induk', 'gjm_fsti')->first() ?? User::first();
+        $roleMhs = Role::where('kode_role', 'mahasiswa')->first();
+
+        if ($gjmUser && $roleMhs) {
+            $periode = PeriodeSurvei::firstOrCreate(
+                ['id' => 1],
+                [
+                    'dibuat_oleh' => $gjmUser->id,
+                    'nama_periode' => 'Survei Kepuasan FSTI Periode Aktif',
+                    'tahun_akademik' => '2026/2027',
+                    'semester' => 'ganjil',
+                    'tanggal_mulai' => now()->toDateString(),
+                    'tanggal_selesai' => now()->addMonths(3)->toDateString(),
+                    'status' => 'aktif',
+                ]
+            );
+
+            Kuisioner::firstOrCreate(
+                ['id' => 1],
+                [
+                    'periode_survei_id' => $periode->id,
+                    'role_id' => $roleMhs->id,
+                    'dibuat_oleh' => $gjmUser->id,
+                    'judul' => 'Kuesioner Kepuasan Layanan & Sarpras FSTI ITK',
+                    'deskripsi' => 'Instrumen survei evaluasi mutu layanan akademik dan sarana prasarana FSTI ITK.',
+                    'slug' => 'survei-kepuasan-fsti-itk',
+                    'status' => 'publikasi',
+                ]
+            );
         }
     }
 }

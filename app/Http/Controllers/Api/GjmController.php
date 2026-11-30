@@ -7,12 +7,14 @@ use App\Models\KategoriIndikator;
 use App\Models\Kuisioner;
 use App\Models\PeriodeSurvei;
 use App\Models\Pertanyaan;
+use App\Models\ProgramStudi;
 use App\Models\TindakLanjut;
 use App\Services\StatisticalService;
 use App\Services\SurveyAnalyticsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class GjmController extends Controller
@@ -116,6 +118,7 @@ class GjmController extends Controller
         $pertanyaan = $query->orderBy('urutan', 'asc')->get();
         $kategori = KategoriIndikator::all();
         $kuisionerList = Kuisioner::latest()->get();
+        $programStudi = ProgramStudi::orderBy('id')->get();
 
         return response()->json([
             'status' => 'success',
@@ -123,6 +126,7 @@ class GjmController extends Controller
                 'pertanyaan' => $pertanyaan,
                 'kategori' => $kategori,
                 'kuisioner' => $kuisionerList,
+                'program_studi' => $programStudi,
             ],
         ]);
     }
@@ -263,25 +267,67 @@ class GjmController extends Controller
     // =========================================================================
     // 5. TINDAK LANJUT REKOMENDASI MANAJEMEN
     // =========================================================================
+    public function getTindakLanjut(Request $request): JsonResponse
+    {
+        $periodeId = $request->query('periode_id');
+        $relations = ['kategoriIndikator', 'pembuat', 'periode'];
+        if (Schema::hasColumn('tindak_lanjut', 'program_studi_id')) {
+            $relations[] = 'programStudi';
+        }
+
+        $list = TindakLanjut::with($relations)
+            ->when($periodeId, fn ($q) => $q->where('periode_survei_id', $periodeId))
+            ->orderBy('id', 'desc')
+            ->get();
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $list,
+        ]);
+    }
+
     public function storeTindakLanjut(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'periode_survei_id' => 'required|integer|exists:periode_survei,id',
-            'kategori_indikator_id' => 'nullable|integer|exists:kategori_indikator,id',
+            'kategori_indikator_id' => 'nullable|integer',
+            'jenis_tindak_lanjut' => 'nullable|in:perbaikan,peningkatan_berkelanjutan',
+            'tahap_ppepp' => 'nullable|in:penetapan,pelaksanaan,evaluasi,pengendalian,peningkatan',
+            'program_studi_id' => 'nullable|integer|exists:program_studi,id',
             'judul_rekomendasi' => 'required|string|max:255',
             'deskripsi_masalah' => 'required|string',
-            'rencana_tindakan' => 'required|string',
+            'rencana_tindakan' => 'nullable|string',
             'penanggung_jawab' => 'nullable|string|max:150',
-            'status' => 'required|in:direncanakan,dalam_proses,selesai,ditolak',
+            'target_selesai' => 'nullable|date',
+            'status' => 'nullable|in:direncanakan,dalam_proses,selesai,ditolak',
+            'publikasikan_ke_sivitas' => 'nullable|boolean',
         ]);
 
-        $validated['dibuat_oleh'] = Auth::id() ?? 1;
+        // Rencana tindakan & PIC dapat diusulkan atau diisi oleh Admin FSTI saat penelaahan
+        $payload = [
+            'periode_survei_id' => $validated['periode_survei_id'],
+            'kategori_indikator_id' => $validated['kategori_indikator_id'] ?? null,
+            'judul_rekomendasi' => $validated['judul_rekomendasi'],
+            'deskripsi_masalah' => $validated['deskripsi_masalah'],
+            'rencana_tindakan' => $validated['rencana_tindakan'] ?? '',
+            'penanggung_jawab' => $validated['penanggung_jawab'] ?? null,
+            'status' => $validated['status'] ?? 'direncanakan',
+            'dibuat_oleh' => Auth::id() ?? 1,
+        ];
 
-        $tindakLanjut = TindakLanjut::create($validated);
+        if (Schema::hasColumn('tindak_lanjut', 'jenis_tindak_lanjut')) {
+            $payload['jenis_tindak_lanjut'] = $validated['jenis_tindak_lanjut'] ?? 'perbaikan';
+            $payload['tahap_ppepp'] = $validated['tahap_ppepp'] ?? (($payload['jenis_tindak_lanjut'] === 'peningkatan_berkelanjutan') ? 'peningkatan' : 'evaluasi');
+            $payload['program_studi_id'] = $validated['program_studi_id'] ?? null;
+            $payload['target_selesai'] = $validated['target_selesai'] ?? null;
+            $payload['publikasikan_ke_sivitas'] = $validated['publikasikan_ke_sivitas'] ?? true;
+        }
+
+        $tindakLanjut = TindakLanjut::create($payload);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Rekomendasi tindak lanjut berhasil dibuat untuk diajukan ke Dekanat/Fakultas',
+            'message' => 'Usulan tindak lanjut / peningkatan mutu (PPEPP) berhasil diajukan ke Admin FSTI',
             'data' => $tindakLanjut,
         ], 201);
     }

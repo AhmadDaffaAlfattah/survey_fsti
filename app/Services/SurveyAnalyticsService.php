@@ -32,22 +32,34 @@ class SurveyAnalyticsService
         // 2. Rata-rata Skor Keseluruhan (Skala 1 - 5)
         $avgSkor = (clone $queryJawaban)->whereNotNull('nilai_skor')->avg('nilai_skor') ?? 0;
 
-        // 3. Distribusi Responden per Program Studi
-        $perProdi = (clone $queryJawaban)
-            ->select('program_studi_id', DB::raw('COUNT(DISTINCT token_submit) as total_responden'), DB::raw('AVG(nilai_skor) as rata_rata_skor'))
+        // 3. Distribusi Responden per Program Studi (Seluruh 8 Program Studi FSTI ITK)
+        $jawabanPerProdi = (clone $queryJawaban)
+            ->whereNotNull('program_studi_id')
+            ->select(
+                'program_studi_id',
+                DB::raw('COUNT(DISTINCT token_submit) as total_responden'),
+                DB::raw('AVG(nilai_skor) as rata_rata_skor')
+            )
             ->groupBy('program_studi_id')
             ->get()
-            ->map(function ($item) {
-                $prodi = $item->program_studi_id ? ProgramStudi::find($item->program_studi_id) : null;
-                return [
-                    'program_studi_id' => $item->program_studi_id,
-                    'nama_prodi' => $prodi ? $prodi->nama_prodi : 'Non-Mahasiswa / Umum / Mitra',
-                    'jenjang' => $prodi ? $prodi->jenjang : '-',
-                    'total_responden' => (int) $item->total_responden,
-                    'rata_rata_skor' => round((float) $item->rata_rata_skor, 2),
-                    'kategori' => $this->kategoriSkor((float) $item->rata_rata_skor),
-                ];
-            });
+            ->keyBy('program_studi_id');
+
+        $allProdis = ProgramStudi::orderBy('id')->get();
+        $perProdi = $allProdis->map(function ($prodi) use ($jawabanPerProdi) {
+            $stat = $jawabanPerProdi->get($prodi->id);
+            $totalResp = $stat ? (int) $stat->total_responden : 0;
+            $avgProdi = ($stat && $stat->rata_rata_skor !== null) ? round((float) $stat->rata_rata_skor, 2) : 0.0;
+
+            return [
+                'program_studi_id' => $prodi->id,
+                'kode_prodi' => $prodi->kode_prodi,
+                'nama_prodi' => $prodi->nama_prodi,
+                'jenjang' => $prodi->jenjang,
+                'total_responden' => $totalResp,
+                'rata_rata_skor' => $avgProdi,
+                'kategori' => $totalResp > 0 ? $this->kategoriSkor($avgProdi) : 'Belum Ada Data',
+            ];
+        })->values();
 
         // 4. Analisis Capaian Mutu per Kategori Indikator
         $perIndikator = DB::table('jawaban')
@@ -108,15 +120,85 @@ class SurveyAnalyticsService
                 ];
             });
 
+        // 7. Identifikasi Prodi Tertinggi & Narasi Analisis Otomatis
+        $prodiAktif = $perProdi->filter(fn ($p) => $p['total_responden'] > 0)->values();
+        $topProdi = $prodiAktif->sortByDesc('rata_rata_skor')->first();
+        $bottomProdi = $prodiAktif->sortBy('rata_rata_skor')->first();
+
+        $indikatorTop = $perIndikator->sortByDesc('rata_rata_skor')->first();
+        $indikatorLow = $perIndikator->sortBy('rata_rata_skor')->first();
+
+        $narasiIndikator = $this->buildNarasiIndikator($perIndikator, round((float) $avgSkor, 2), $indikatorTop, $indikatorLow);
+        $narasiProdi = $this->buildNarasiProdi($perProdi, $prodiAktif, $topProdi, $bottomProdi);
+
         return [
             'total_responden' => $totalResponden,
             'indeks_kepuasan' => round((float) $avgSkor, 2),
             'kategori_indeks' => $this->kategoriSkor((float) $avgSkor),
+            'prodi_tertinggi' => $topProdi ? $topProdi['nama_prodi'] : '-',
+            'prodi_tertinggi_skor' => $topProdi ? $topProdi['rata_rata_skor'] : 0,
+            'jumlah_prodi' => $perProdi->count(),
             'capaian_per_indikator' => $perIndikator,
             'capaian_per_prodi' => $perProdi,
             'distribusi_role' => $perRole,
             'saran_terbaru' => $saranTerbaru,
+            'analisis_naratif' => [
+                'indikator' => $narasiIndikator,
+                'prodi' => $narasiProdi,
+            ],
         ];
+    }
+
+    /**
+     * Susun narasi analisis otomatis untuk grafik Radar Dimensi ServQual
+     */
+    private function buildNarasiIndikator($perIndikator, float $avgSkor, ?array $top, ?array $low): string
+    {
+        if ($perIndikator->isEmpty() || $avgSkor <= 0) {
+            return 'Belum terdapat data tanggapan pada periode ini untuk menghasilkan analisis dimensi mutu ServQual.';
+        }
+
+        $kategoriUmum = $this->kategoriSkor($avgSkor);
+        $teks = "Rata-rata indeks kepuasan layanan FSTI berada pada angka {$avgSkor}/5.00 ({$kategoriUmum}). ";
+
+        if ($top && $low) {
+            $teks .= "Dimensi mutu tertinggi dicapai oleh {$top['nama_indikator']} (skor {$top['rata_rata_skor']}), sedangkan dimensi dengan capaian terendah adalah {$low['nama_indikator']} (skor {$low['rata_rata_skor']}). ";
+            if ($low['rata_rata_skor'] < 3.80) {
+                $teks .= "Prioritas perbaikan korektif disarankan difokuskan pada dimensi {$low['nama_indikator']}, sementara dimensi unggul tetap perlu rencana peningkatan mutu berkelanjutan (PPEPP).";
+            } else {
+                $teks .= "Seluruh dimensi telah melampaui standar baik; tindak lanjut diarahkan pada penguatan dan peningkatan mutu berkelanjutan (continuous improvement) dalam siklus PPEPP/PDCA.";
+            }
+        }
+
+        return $teks;
+    }
+
+    /**
+     * Susun narasi analisis otomatis untuk grafik Perbandingan 8 Program Studi FSTI
+     */
+    private function buildNarasiProdi($perProdi, $prodiAktif, ?array $top, ?array $bottom): string
+    {
+        $totalProdi = $perProdi->count();
+        $terisi = $prodiAktif->count();
+
+        if ($terisi === 0) {
+            return "Grafik mencakup {$totalProdi} program studi di lingkungan FSTI ITK, namun belum ada responden yang mengisi pada periode aktif.";
+        }
+
+        $teks = "Evaluasi mencakup {$totalProdi} program studi FSTI ITK dengan partisipasi aktif dari {$terisi} program studi. ";
+
+        if ($top && $bottom) {
+            $gap = round($top['rata_rata_skor'] - $bottom['rata_rata_skor'], 2);
+            $teks .= "Capaian tertinggi diraih oleh {$top['nama_prodi']} dengan skor {$top['rata_rata_skor']}/5.00 ({$top['total_responden']} responden), sedangkan skor terendah berada pada {$bottom['nama_prodi']} ({$bottom['rata_rata_skor']}/5.00, {$bottom['total_responden']} responden) dengan selisih {$gap} poin. ";
+            if ($terisi < $totalProdi) {
+                $belum = $totalProdi - $terisi;
+                $teks .= "Terdapat {$belum} program studi yang belum memiliki data responden sehingga perlu sosialisasi pengisian kuesioner lebih lanjut.";
+            } else {
+                $teks .= "Seluruh {$totalProdi} program studi telah terwakili; unit terkait dapat menetapkan PIC perbaikan maupun program peningkatan mutu berkelanjutan.";
+            }
+        }
+
+        return $teks;
     }
 
     /**

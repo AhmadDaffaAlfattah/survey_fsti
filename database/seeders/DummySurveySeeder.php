@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Models\TindakLanjut;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class DummySurveySeeder extends Seeder
@@ -90,8 +91,8 @@ class DummySurveySeeder extends Seeder
             $pertanyaanModels[] = $p;
         }
 
-        // 4. Buat 20 Dummy Responden Jawaban (Jika belum ada data)
-        if (Jawaban::where('kuisioner_id', $kuisioner->id)->count() === 0) {
+        // 4. Buat 24 Dummy Responden Jawaban tersebar merata di seluruh 8 Prodi FSTI (Jika belum ada data)
+        if (Jawaban::where('kuisioner_id', $kuisioner->id)->count() === 0 && $prodis->isNotEmpty()) {
             $contohSaran = [
                 'Mohon penambahan stopkontak dan AC yang lebih dingin di Lab Komputer Lantai 3.',
                 'Pelayanan bagian akademik sudah sangat baik dan ramah, pertahankan.',
@@ -100,9 +101,13 @@ class DummySurveySeeder extends Seeder
                 'Perlu diperbanyak ruang diskusi kolaboratif untuk mahasiswa mengerjakan capstone.',
             ];
 
-            for ($i = 1; $i <= 20; $i++) {
+            $prodiCount = $prodis->count();
+            $totalDummyResponden = max(24, $prodiCount * 3);
+
+            for ($i = 0; $i < $totalDummyResponden; $i++) {
                 $token = (string) Str::uuid();
-                $prodiId = $prodis->random()->id;
+                // Pastikan seluruh 8 program studi FSTI terwakili
+                $prodiId = $prodis->values()->get($i % $prodiCount)->id;
                 $submitTime = now()->subHours(rand(1, 100));
 
                 foreach ($pertanyaanModels as $p) {
@@ -135,19 +140,49 @@ class DummySurveySeeder extends Seeder
             }
         }
 
-        // 5. Buat 1 Contoh Rekomendasi Tindak Lanjut
+        // 5. Contoh Rekomendasi Tindak Lanjut (Perbaikan Korektif & Peningkatan Mutu Berkelanjutan PPEPP/PDCA)
+        $hasPpeppColumns = Schema::hasColumn('tindak_lanjut', 'jenis_tindak_lanjut');
+
+        $tindakLanjutPerbaikan = [
+            'periode_survei_id' => $periode->id,
+            'kategori_indikator_id' => 1, // Tangibles
+            'dibuat_oleh' => $gjmUser->id,
+            'deskripsi_masalah' => 'Hasil survei menunjukkan indikator fasilitas bukti fisik memiliki skor terendah di bagian koneksi internet dan stopkontak laboratorium.',
+            'rencana_tindakan' => 'Pengajuan anggaran penambahan 4 access point Wi-Fi 6 ke UPT TIK dan peremajaan UPS serta instalasi stopkontak tambahan di lab FSTI.',
+            'penanggung_jawab' => 'Pengelola Laboratorium Komputer FSTI',
+            'status' => 'dalam_proses',
+            'catatan_fakultas' => 'Disetujui Dekanat. Telah dikoordinasikan dengan Wakil Dekan Bidang Non-Akademik.',
+        ];
+        if ($hasPpeppColumns) {
+            $tindakLanjutPerbaikan['jenis_tindak_lanjut'] = 'perbaikan';
+            $tindakLanjutPerbaikan['tahap_ppepp'] = 'pelaksanaan';
+            $tindakLanjutPerbaikan['target_selesai'] = now()->addMonths(3)->toDateString();
+            $tindakLanjutPerbaikan['publikasikan_ke_sivitas'] = true;
+        }
         TindakLanjut::firstOrCreate(
             ['judul_rekomendasi' => 'Peningkatan Kapasitas Bandwidth Wi-Fi dan Penambahan Titik Akses Lab'],
-            [
-                'periode_survei_id' => $periode->id,
-                'kategori_indikator_id' => 1, // Tangibles
-                'dibuat_oleh' => $gjmUser->id,
-                'deskripsi_masalah' => 'Hasil survei menunjukkan indikator fasilitas bukti fisik memiliki skor terendah di bagian koneksi internet lab.',
-                'rencana_tindakan' => 'Pengajuan anggaran penambahan 4 access point Wi-Fi 6 ke UPT TIK dan peremajaan UPS server lab FSTI.',
-                'penanggung_jawab' => 'Pengelola Laboratorium Komputer FSTI',
-                'status' => 'dalam_proses',
-                'catatan_fakultas' => 'Disetujui Dekanat. Telah dikoordinasikan dengan Wakil Dekan Bidang Non-Akademik.',
-            ]
+            $tindakLanjutPerbaikan
+        );
+
+        $tindakLanjutPeningkatan = [
+            'periode_survei_id' => $periode->id,
+            'kategori_indikator_id' => 4, // Assurance
+            'dibuat_oleh' => $gjmUser->id,
+            'deskripsi_masalah' => 'Capaian dimensi Assurance & Empathy sudah berada pada kategori Sangat Puas; perlu standar peningkatan berkelanjutan (continuous improvement) agar siklus PPEPP/PDCA tetap terjaga.',
+            'rencana_tindakan' => 'Standardisasi modul konsultasi Dosen PA berbasis digital serta pelatihan berkala layanan prima bagi dosen dan tendik setiap triwulan.',
+            'penanggung_jawab' => 'Koordinator Bidang Akademik & Kemahasiswaan FSTI',
+            'status' => 'direncanakan',
+            'catatan_fakultas' => 'Program peningkatan mutu berkelanjutan (PPEPP) untuk mempertahankan standar keunggulan layanan FSTI.',
+        ];
+        if ($hasPpeppColumns) {
+            $tindakLanjutPeningkatan['jenis_tindak_lanjut'] = 'peningkatan_berkelanjutan';
+            $tindakLanjutPeningkatan['tahap_ppepp'] = 'peningkatan';
+            $tindakLanjutPeningkatan['target_selesai'] = now()->addMonths(3)->toDateString();
+            $tindakLanjutPeningkatan['publikasikan_ke_sivitas'] = true;
+        }
+        TindakLanjut::firstOrCreate(
+            ['judul_rekomendasi' => 'Penguatan Layanan Konsultasi Akademik & Standar Layanan Prima Berkelanjutan'],
+            $tindakLanjutPeningkatan
         );
     }
 }

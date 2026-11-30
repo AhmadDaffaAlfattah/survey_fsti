@@ -4,19 +4,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GJM Panel — Gugus Jaminan Mutu FSTI ITK</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('images/logo-fsti.jpg') }}">
     <!-- Google Fonts: Plus Jakarta Sans (TailwindAdmin default) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- TailwindAdmin UI Stylesheet -->
     <link rel="stylesheet" href="{{ asset('css/tailwindadmin.css') }}">
+    <!-- Chart.js for BI Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
 
     <!-- ================= 1. SIDEBAR (TAILWINDADMIN DESIGN) ================= -->
     <aside class="sidebar">
         <a href="/gjm" class="sidebar-brand">
-            <div class="brand-logo-icon">F</div>
+            <div class="brand-logo-icon" style="overflow: hidden; padding: 0; background: #1d4ed8;">
+                <img src="{{ asset('images/logo-fsti.jpg') }}" alt="Logo FSTI ITK" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+            </div>
             <div class="brand-text">
                 <h1>FSTI Survei</h1>
                 <p>Gugus Jaminan Mutu</p>
@@ -36,6 +41,12 @@
         <ul class="sidebar-menu">
             <div class="menu-heading">Menu Utama</div>
             <li>
+                <button class="nav-link-btn" id="btnMenuLaporan" onclick="switchSection('laporan')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                    <span>Hasil Survey</span>
+                </button>
+            </li>
+            <li>
                 <button class="nav-link-btn active" id="btnMenuPertanyaan" onclick="switchSection('pertanyaan')">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
                     <span>Kelola Pertanyaan</span>
@@ -46,20 +57,6 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect><path d="M9 14l2 2 4-4"></path></svg>
                     <span>Usulan Rekomendasi</span>
                 </button>
-            </li>
-
-            <div class="menu-heading" style="margin-top: 10px;">Portal & Tautan</div>
-            <li>
-                <a href="/fakultas" class="nav-link-btn">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-                    <span>Dashboard Fakultas</span>
-                </a>
-            </li>
-            <li>
-                <a href="/" class="nav-link-btn">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-                    <span>Portal Survei FSTI</span>
-                </a>
             </li>
         </ul>
 
@@ -78,10 +75,7 @@
         <!-- Header Topbar -->
         <header class="topbar">
             <div class="topbar-left">
-                <button type="button" class="btn-back-link" onclick="handleBack()">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
-                    <span>Kembali ke Portal</span>
-                </button>
+                <span style="font-size: 0.85rem; font-weight: 700; color: var(--dark);">Panel Gugus Jaminan Mutu (GJM) FSTI</span>
             </div>
             <div class="topbar-right">
                 <div class="badge-portal-status">
@@ -93,6 +87,111 @@
 
         <!-- Main Content -->
         <main class="content-wrapper">
+
+            <!-- ================= SECTION: LAPORAN HASIL PENGISIAN SURVEI (DASHBOARD) ================= -->
+            <div id="sectionLaporan" style="display: none;">
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div class="page-header-title">
+                        <h2>Laporan Hasil Pengisian Survei Mutu FSTI</h2>
+                        <p>Executive Dashboard monitoring capaian indeks kepuasan, analisis dimensi ServQual, dan rekapitulasi data responden.</p>
+                    </div>
+                    <div>
+                        <a href="/api/laporan/download-report" target="_blank" class="btn-primary-action" style="background: #0284c7; text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                            <span>Unduh Laporan (PDF)</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- KPI Metric Cards -->
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-content">
+                            <p class="kpi-label">Indeks Kepuasan (CSI)</p>
+                            <h3 class="kpi-value" id="gjmKpiSkor">0 <span style="font-size: 0.95rem; color: #94a3b8; font-weight: 500;">/ 5.0</span></h3>
+                            <span class="kpi-sub" style="color: var(--primary); font-weight: 700;" id="gjmKpiKategori">-</span>
+                        </div>
+                        <div class="kpi-icon-box kpi-icon-blue">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-content">
+                            <p class="kpi-label">Total Responden</p>
+                            <h3 class="kpi-value" id="gjmKpiResponden">0</h3>
+                            <span class="kpi-sub">Mahasiswa, Dosen & Tendik</span>
+                        </div>
+                        <div class="kpi-icon-box kpi-icon-mint">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-content">
+                            <p class="kpi-label">Prodi Tertinggi</p>
+                            <h3 class="kpi-value" style="font-size: 1.25rem;" id="gjmKpiTopProdi">-</h3>
+                            <span class="kpi-sub">Capaian skor terunggul</span>
+                        </div>
+                        <div class="kpi-icon-box kpi-icon-cyan">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-content">
+                            <p class="kpi-label">Usulan Tindak Lanjut</p>
+                            <h3 class="kpi-value" id="gjmKpiTindakLanjut">0</h3>
+                            <span class="kpi-sub">Rekomendasi diajukan</span>
+                        </div>
+                        <div class="kpi-icon-box kpi-icon-yellow">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect><path d="M9 14l2 2 4-4"></path></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Grid -->
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="card-header-title">
+                            <span>Capaian Dimensi Mutu (ServQual)</span>
+                            <span class="pill-badge pill-primary">Skala 1 - 5</span>
+                        </div>
+                        <div class="chart-canvas-box">
+                            <canvas id="gjmChartRadar"></canvas>
+                        </div>
+                        <div id="gjmNarasiRadar" style="margin-top: 1rem; padding: 12px 14px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; border-left: 3px solid var(--primary); font-size: 0.82rem; color: var(--bodytext); line-height: 1.55;">
+                            <strong style="color: var(--dark); display: block; margin-bottom: 4px;">📝 Analisis Dimensi Mutu:</strong>
+                            <span>Memuat analisis capaian dimensi ServQual...</span>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="card-header-title">
+                            <span>Perbandingan Skor 8 Program Studi FSTI</span>
+                            <span class="pill-badge pill-secondary">8 Prodi FSTI</span>
+                        </div>
+                        <div class="chart-canvas-box">
+                            <canvas id="gjmChartBar"></canvas>
+                        </div>
+                        <div id="gjmNarasiBar" style="margin-top: 1rem; padding: 12px 14px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; border-left: 3px solid var(--secondary); font-size: 0.82rem; color: var(--bodytext); line-height: 1.55;">
+                            <strong style="color: var(--dark); display: block; margin-bottom: 4px;">📊 Analisis 8 Program Studi:</strong>
+                            <span>Memuat analisis perbandingan 8 program studi FSTI...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Aspirasi & Saran Terbuka Sivitas -->
+                <div class="card-container">
+                    <div class="card-header-title">
+                        <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--dark);">Aspirasi & Saran Terbuka Sivitas (Blind / Anonim)</h3>
+                    </div>
+                    <div id="gjmBoxSaran">
+                        <p style="color: #94a3b8; font-size: 0.85rem;">Memuat masukan responden...</p>
+                    </div>
+                </div>
+            </div>
 
             <!-- ================= SECTION 1: KELOLA PERTANYAAN (CRUD) ================= -->
             <div id="sectionPertanyaan">
@@ -126,7 +225,7 @@
                         <div class="kpi-content">
                             <p class="kpi-label">Skala Likert</p>
                             <h3 class="kpi-value" id="statLikertQ">0</h3>
-                            <span class="kpi-sub">Skala kepuasan 1-4</span>
+                            <span class="kpi-sub">Skala kepuasan 1-5</span>
                         </div>
                         <div class="kpi-icon-box kpi-icon-cyan">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
@@ -171,7 +270,7 @@
                             </select>
                             <select id="filterTipe" class="select-filter" onchange="handleFilterChange()">
                                 <option value="all">Semua Tipe Jawaban</option>
-                                <option value="skala">Skala Likert (1-4)</option>
+                                <option value="skala">Skala Likert (1-5)</option>
                                 <option value="teks_esai">Esai / Kualitatif</option>
                             </select>
                         </div>
@@ -184,58 +283,129 @@
                 </div>
             </div>
 
-            <!-- ================= SECTION 2: USULAN REKOMENDASI DEKANAT ================= -->
+            <!-- ================= SECTION 2: USULAN REKOMENDASI & PENINGKATAN MUTU (PPEPP / PDCA) ================= -->
             <div id="sectionRekomendasi" style="display: none;">
                 
                 <div class="page-header">
                     <div class="page-header-title">
-                        <h2>Usulan Rekomendasi Dekanat</h2>
-                        <p>Kirim rekomendasi tindak lanjut hasil evaluasi mutu kepada Pimpinan Dekanat FSTI.</p>
+                        <h2>Tindak Lanjut & Siklus Mutu Berkelanjutan (PPEPP / PDCA)</h2>
+                        <p>Kelola rekomendasi perbaikan untuk temuan bermasalah sekaligus rencana peningkatan mutu berkelanjutan bagi layanan yang sudah baik.</p>
                     </div>
                 </div>
 
-                <div class="card-container" style="max-width: 800px;">
-                    <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--dark); margin-bottom: 1.25rem;">
-                        Buat Usulan Rekomendasi Tindak Lanjut
+                <div class="card-container" style="max-width: 920px;">
+                    <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--dark); margin-bottom: 0.5rem;">
+                        Buat Usulan Tindak Lanjut / Peningkatan Mutu (PPEPP)
                     </h3>
+                    <p style="font-size: 0.82rem; color: var(--bodytext); margin-bottom: 1.25rem;">
+                        Ajukan <strong>Tindakan Perbaikan</strong> (untuk skor rendah/kendala) atau <strong>Peningkatan Mutu Berkelanjutan (Continuous Improvement)</strong> untuk layanan yang sudah baik. Penentuan PIC & Rencana Tindakan resmi dapat ditetapkan oleh <strong>Admin FSTI / Dekanat</strong>.
+                    </p>
                     
                     <form id="formAddRec" onsubmit="handleSaveRekomendasi(event)">
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
                             <div>
-                                <label class="form-label">Judul Rekomendasi:</label>
-                                <input type="text" id="recJudul" class="form-input" placeholder="cth: Pengadaan Lisensi Software Lab" required>
+                                <label class="form-label">Jenis Tindak Lanjut (PPEPP / PDCA): <span style="color: red;">*</span></label>
+                                <select id="recJenis" class="form-select" onchange="handleRecJenisChange()" required>
+                                    <option value="perbaikan">🔧 Perbaikan / Korektif (Temuan Bermasalah)</option>
+                                    <option value="peningkatan_berkelanjutan">🚀 Peningkatan Mutu Berkelanjutan (Continuous Improvement)</option>
+                                </select>
                             </div>
                             <div>
-                                <label class="form-label">Unit Penanggung Jawab:</label>
-                                <input type="text" id="recPj" class="form-input" placeholder="cth: Koordinator Lab Komputer FSTI" required>
+                                <label class="form-label">Tahap Siklus PPEPP:</label>
+                                <select id="recTahapPpepp" class="form-select">
+                                    <option value="evaluasi">Evaluasi (Check)</option>
+                                    <option value="pengendalian">Pengendalian (Act)</option>
+                                    <option value="penetapan">Penetapan (Plan)</option>
+                                    <option value="pelaksanaan">Pelaksanaan (Do)</option>
+                                    <option value="peningkatan">Peningkatan Berkelanjutan (Continuous Improvement)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                            <div>
+                                <label class="form-label">Judul Rekomendasi / Program Mutu: <span style="color: red;">*</span></label>
+                                <input type="text" id="recJudul" class="form-input" placeholder="cth: Peningkatan Kualitas Sarpras Laboratorium" required>
+                            </div>
+                            <div>
+                                <label class="form-label">Dimensi / Kategori Mutu: <span style="color: red;">*</span></label>
+                                <select id="recKategori" class="form-select" required>
+                                    <option value="">Pilih Kategori Mutu</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                            <div>
+                                <label class="form-label">Cakupan Program Studi:</label>
+                                <select id="recProdi" class="form-select">
+                                    <option value="">Seluruh Program Studi FSTI</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Target Penyelesaian (Siklus 3-Bulanan):</label>
+                                <input type="date" id="recTargetSelesai" class="form-input">
                             </div>
                         </div>
 
                         <div style="margin-bottom: 1rem;">
-                            <label class="form-label">Status Usulan Rekomendasi:</label>
-                            <select id="recStatus" class="form-select">
-                                <option value="direncanakan">🔵 Direncanakan (Usulan Baru)</option>
-                                <option value="dalam_proses">🟡 Dalam Proses Pengerjaan</option>
-                                <option value="selesai">🟢 Selesai Dilaksanakan</option>
-                                <option value="ditolak">🔴 Ditolak / Ditunda</option>
-                            </select>
+                            <label class="form-label" id="recMasalahLabel">Uraian Temuan / Dasar Evaluasi Survei: <span style="color: red;">*</span></label>
+                            <textarea id="recMasalah" class="form-textarea" rows="3" placeholder="Jelaskan temuan skor survei, aspirasi sivitas, atau peluang peningkatan mutu layanan..." required></textarea>
                         </div>
 
-                        <div style="margin-bottom: 1rem;">
-                            <label class="form-label">Uraian Temuan / Masalah Survei:</label>
-                            <textarea id="recMasalah" class="form-textarea" rows="3" placeholder="Jelaskan temuan skor survei yang rendah atau masukan mahasiswa..." required></textarea>
+                        <div style="margin-bottom: 1rem; display: flex; align-items: center; gap: 8px;">
+                            <input type="checkbox" id="recPublikasi" checked style="width: 16px; height: 16px; cursor: pointer;">
+                            <label for="recPublikasi" style="font-size: 0.84rem; color: var(--dark); font-weight: 600; cursor: pointer;">
+                                Publikasikan status tindak lanjut ini ke Portal Transparansi Survei 3-Bulanan (Mahasiswa & Dosen)
+                            </label>
                         </div>
 
-                        <div style="margin-bottom: 1.5rem;">
-                            <label class="form-label">Rencana Tindakan Perbaikan:</label>
-                            <textarea id="recTindakan" class="form-textarea" rows="3" placeholder="Uraikan langkah nyata dan target perbaikan yang diusulkan..." required></textarea>
+                        <div style="font-size: 0.8rem; color: #64748b; margin-bottom: 1.25rem; background: #f8fafc; padding: 10px 14px; border-radius: 8px; border-left: 3px solid var(--primary);">
+                            💡 <em>Catatan: Penunjukan <strong>Penanggung Jawab (PIC)</strong> dan perumusan <strong>Rencana Tindakan Dekanat</strong> akan dilengkapi oleh Admin FSTI / Pimpinan Fakultas, lalu dipantau secara transparan pada siklus survei 3-bulanan.</em>
                         </div>
 
-                        <button type="submit" class="btn-primary-action">
-                            <span>Kirim Rekomendasi ke Dekanat</span>
+                        <button type="submit" class="btn-primary-action" id="btnSubmitRec">
+                            <span>Kirim Usulan PPEPP ke Admin FSTI</span>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
                         </button>
                     </form>
+                </div>
+
+                <!-- Tabel Status & Penugasan dari Admin FSTI -->
+                <div class="card-container" style="margin-top: 1.5rem;">
+                    <div class="card-header-title" style="flex-wrap: wrap; gap: 12px;">
+                        <div>
+                            <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--dark);">Matriks Tindak Lanjut PIC & Siklus PPEPP</h3>
+                            <p style="font-size: 0.82rem; color: var(--bodytext); margin-top: 2px;">
+                                Monitoring penugasan PIC, rencana perbaikan maupun peningkatan mutu berkelanjutan, serta status eksekusi Dekanat FSTI.
+                            </p>
+                        </div>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                            <select id="filterJenisTindakLanjut" class="select-filter" onchange="renderTindakLanjutGjm()">
+                                <option value="all">Semua Jenis PPEPP</option>
+                                <option value="perbaikan">Perbaikan / Korektif</option>
+                                <option value="peningkatan_berkelanjutan">Peningkatan Berkelanjutan</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive" style="margin-top: 1rem;">
+                        <table class="tw-table">
+                            <thead>
+                                <tr>
+                                    <th>Program / Temuan GJM</th>
+                                    <th>Jenis & Tahap PPEPP</th>
+                                    <th>Penanggung Jawab (PIC)</th>
+                                    <th>Rencana Tindakan & Target</th>
+                                    <th>Status Pelaksanaan</th>
+                                    <th>Catatan Pimpinan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="gjmTindakLanjutTbody">
+                                <tr><td colspan="6" style="text-align: center; color: #94a3b8; padding: 2rem;">Memuat daftar usulan tindak lanjut...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
@@ -267,7 +437,7 @@
                         <div>
                             <label class="form-label">Tipe Jawaban:</label>
                             <select id="inputTipe" class="form-select">
-                                <option value="skala">Skala Likert (1 - 4)</option>
+                                <option value="skala">Skala Likert (1 - 5)</option>
                                 <option value="teks_esai">Esai / Masukan Kualitatif</option>
                             </select>
                         </div>
@@ -352,6 +522,8 @@
     <script>
         let allPertanyaan = [];
         let allKategori = [];
+        let allProdi = [];
+        let allTindakLanjutGjm = [];
         let currentFilterKategori = 'all';
         let currentFilterTipe = 'all';
         let searchQuery = '';
@@ -371,14 +543,6 @@
             }, 3000);
         }
 
-        function handleBack() {
-            if (window.history.length > 1) {
-                window.history.back();
-            } else {
-                window.location.href = '/';
-            }
-        }
-
         function openLogoutModal() {
             document.getElementById('modalLogout').style.display = 'flex';
         }
@@ -388,26 +552,204 @@
         }
 
         function executeLogout() {
+            localStorage.removeItem('fsti_user');
             document.getElementById('logoutForm').submit();
         }
 
+        let gjmRadarChart = null;
+        let gjmBarChart = null;
+
         function switchSection(sectionId) {
+            const secL = document.getElementById('sectionLaporan');
             const secQ = document.getElementById('sectionPertanyaan');
             const secR = document.getElementById('sectionRekomendasi');
+            const btnL = document.getElementById('btnMenuLaporan');
             const btnQ = document.getElementById('btnMenuPertanyaan');
             const btnR = document.getElementById('btnMenuRekomendasi');
 
-            if (sectionId === 'pertanyaan') {
-                secQ.style.display = 'block';
-                secR.style.display = 'none';
-                btnQ.classList.add('active');
-                btnR.classList.remove('active');
+            if (secL) secL.style.display = 'none';
+            if (secQ) secQ.style.display = 'none';
+            if (secR) secR.style.display = 'none';
+
+            if (btnL) btnL.classList.remove('active');
+            if (btnQ) btnQ.classList.remove('active');
+            if (btnR) btnR.classList.remove('active');
+
+            if (sectionId === 'laporan' || sectionId === 'dashboard') {
+                if (secL) secL.style.display = 'block';
+                if (btnL) btnL.classList.add('active');
+                loadDashboardGjm();
+            } else if (sectionId === 'pertanyaan') {
+                if (secQ) secQ.style.display = 'block';
+                if (btnQ) btnQ.classList.add('active');
             } else if (sectionId === 'rekomendasi') {
-                secQ.style.display = 'none';
-                secR.style.display = 'block';
-                btnQ.classList.remove('active');
-                btnR.classList.add('active');
+                if (secR) secR.style.display = 'block';
+                if (btnR) btnR.classList.add('active');
+                loadTindakLanjutGjm();
             }
+        }
+
+        async function loadDashboardGjm() {
+            try {
+                const res = await fetch('/api/fakultas/dashboard');
+                const data = await res.json();
+                if (!data.data) return;
+
+                const bi = data.data.ringkasan_bi;
+                document.getElementById('gjmKpiSkor').innerHTML = `${bi.indeks_kepuasan} <span style="font-size: 0.95rem; color: #94a3b8; font-weight: 500;">/ 5.0</span>`;
+                document.getElementById('gjmKpiKategori').innerText = bi.kategori_indeks;
+                document.getElementById('gjmKpiResponden').innerText = bi.total_responden;
+                document.getElementById('gjmKpiTindakLanjut').innerText = data.data.rekomendasi_tindak_lanjut.length;
+
+                const prodiAktifList = (bi.capaian_per_prodi || []).filter(p => p.total_responden > 0);
+                const topProdiObj = prodiAktifList.length > 0
+                    ? [...prodiAktifList].sort((a, b) => b.rata_rata_skor - a.rata_rata_skor)[0]
+                    : null;
+                document.getElementById('gjmKpiTopProdi').innerText = bi.prodi_tertinggi && bi.prodi_tertinggi !== '-'
+                    ? bi.prodi_tertinggi
+                    : (topProdiObj ? topProdiObj.nama_prodi : '-');
+
+                // Radar Chart Dimensi ServQual
+                const labelsInd = bi.capaian_per_indikator.map(i => i.nama_indikator);
+                const skorInd = bi.capaian_per_indikator.map(i => i.rata_rata_skor);
+
+                if (gjmRadarChart) gjmRadarChart.destroy();
+                const ctxRadar = document.getElementById('gjmChartRadar').getContext('2d');
+                gjmRadarChart = new Chart(ctxRadar, {
+                    type: 'radar',
+                    data: {
+                        labels: labelsInd,
+                        datasets: [{
+                            label: 'Skor Mutu (Skala 5)',
+                            data: skorInd,
+                            backgroundColor: 'rgba(93, 135, 255, 0.22)',
+                            borderColor: '#5d87ff',
+                            pointBackgroundColor: '#5d87ff',
+                            pointBorderColor: '#ffffff',
+                            pointHoverBackgroundColor: '#ffffff',
+                            pointHoverBorderColor: '#5d87ff',
+                            borderWidth: 2.5
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { 
+                            r: { 
+                                min: 0, 
+                                max: 5, 
+                                ticks: { stepSize: 1, backdropColor: 'transparent' },
+                                grid: { color: '#dfe5ef' },
+                                angleLines: { color: '#dfe5ef' },
+                                pointLabels: { font: { family: 'Plus Jakarta Sans', size: 12 } }
+                            } 
+                        },
+                        plugins: {
+                            legend: { labels: { font: { family: 'Plus Jakarta Sans', weight: '600' } } }
+                        }
+                    }
+                });
+
+                // Narasi Analisis di bawah Radar Chart
+                const narasiRadarEl = document.getElementById('gjmNarasiRadar');
+                if (narasiRadarEl) {
+                    const teksInd = bi.analisis_naratif?.indikator || buildClientNarasiIndikator(bi);
+                    narasiRadarEl.innerHTML = `<strong style="color: var(--dark); display: block; margin-bottom: 4px;">📝 Analisis Dimensi Mutu ServQual:</strong><span>${escapeHtml(teksInd)}</span>`;
+                }
+
+                // Bar Chart Perbandingan 8 Program Studi FSTI
+                const prodiData = bi.capaian_per_prodi || [];
+                const labelsPr = prodiData.map(p => p.nama_prodi);
+                const skorPr = prodiData.map(p => p.rata_rata_skor);
+                const prodiColors = ['#5d87ff', '#49beff', '#13deb9', '#f6b51e', '#8754ec', '#fa896b', '#0ea5e9', '#10b981'];
+
+                if (gjmBarChart) gjmBarChart.destroy();
+                const ctxBar = document.getElementById('gjmChartBar').getContext('2d');
+                gjmBarChart = new Chart(ctxBar, {
+                    type: 'bar',
+                    data: {
+                        labels: labelsPr,
+                        datasets: [{
+                            label: 'Rata-rata Skor Prodi',
+                            data: skorPr,
+                            backgroundColor: labelsPr.map((_, idx) => prodiColors[idx % prodiColors.length]),
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { 
+                            y: { 
+                                min: 0, 
+                                max: 5, 
+                                grid: { color: '#dfe5ef' }
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: {
+                                    autoSkip: false,
+                                    maxRotation: 25,
+                                    minRotation: 0,
+                                    font: { family: 'Plus Jakarta Sans', size: 11 }
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    afterLabel: function(context) {
+                                        const item = prodiData[context.dataIndex];
+                                        return item ? `Responden: ${item.total_responden} | Status: ${item.kategori}` : '';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+
+                // Narasi Analisis di bawah Bar Chart 8 Prodi
+                const narasiBarEl = document.getElementById('gjmNarasiBar');
+                if (narasiBarEl) {
+                    const teksBar = bi.analisis_naratif?.prodi || buildClientNarasiProdi(prodiData);
+                    narasiBarEl.innerHTML = `<strong style="color: var(--dark); display: block; margin-bottom: 4px;">📊 Analisis Perbandingan 8 Program Studi FSTI:</strong><span>${escapeHtml(teksBar)}</span>`;
+                }
+
+                // Render Aspirasi & Saran (gunakan bi.saran_terbaru & s.teks_jawaban)
+                const boxSaran = document.getElementById('gjmBoxSaran');
+                const listSaran = bi.saran_terbaru || bi.saran_kualitatif || [];
+                if (listSaran.length > 0) {
+                    boxSaran.innerHTML = listSaran.map(s => `
+                        <div style="padding: 12px 14px; background: var(--bg-body); border-radius: 8px; margin-bottom: 8px; border-left: 3px solid var(--primary);">
+                            <p style="font-size: 0.88rem; color: var(--dark); font-style: italic;">"${escapeHtml(s.teks_jawaban || s.saran || '')}"</p>
+                            <span style="font-size: 0.75rem; color: var(--bodytext); font-weight: 600;">Prodi: ${escapeHtml(s.nama_prodi || 'FSTI ITK')}${s.waktu_submit ? ' • ' + escapeHtml(s.waktu_submit) : ''}</span>
+                        </div>
+                    `).join('');
+                } else {
+                    boxSaran.innerHTML = '<p style="color: #94a3b8; font-size: 0.85rem;">Belum ada masukan kualitatif masuk pada periode ini.</p>';
+                }
+            } catch (err) {
+                console.error('Error loading GJM dashboard:', err);
+            }
+        }
+
+        function buildClientNarasiIndikator(bi) {
+            const list = bi.capaian_per_indikator || [];
+            if (list.length === 0) return 'Belum ada data indikator ServQual untuk dianalisis.';
+            const sorted = [...list].sort((a, b) => b.rata_rata_skor - a.rata_rata_skor);
+            const top = sorted[0];
+            const low = sorted[sorted.length - 1];
+            return `Indeks kepuasan rata-rata berada pada ${bi.indeks_kepuasan}/5.00 (${bi.kategori_indeks}). Dimensi tertinggi adalah ${top.nama_indikator} (${top.rata_rata_skor}) dan terendah adalah ${low.nama_indikator} (${low.rata_rata_skor}).`;
+        }
+
+        function buildClientNarasiProdi(prodiList) {
+            const aktif = (prodiList || []).filter(p => p.total_responden > 0);
+            if (aktif.length === 0) return `Mencakup ${prodiList.length} program studi FSTI, namun belum ada responden masuk.`;
+            const sorted = [...aktif].sort((a, b) => b.rata_rata_skor - a.rata_rata_skor);
+            const top = sorted[0];
+            const low = sorted[sorted.length - 1];
+            return `Dari ${prodiList.length} program studi FSTI (${aktif.length} prodi terisi), skor tertinggi dicapai oleh ${top.nama_prodi} (${top.rata_rata_skor}) dan terendah oleh ${low.nama_prodi} (${low.rata_rata_skor}).`;
         }
 
         // =====================================================================
@@ -421,6 +763,7 @@
                 if (json.data && json.data.pertanyaan) {
                     allPertanyaan = json.data.pertanyaan;
                     allKategori = json.data.kategori || [];
+                    allProdi = json.data.program_studi || [];
                 } else if (Array.isArray(json.data)) {
                     allPertanyaan = json.data;
                 } else {
@@ -448,18 +791,31 @@
         function populateKategoriOptions() {
             const filterKat = document.getElementById('filterKategori');
             const inputKat = document.getElementById('inputKategori');
+            const recKat = document.getElementById('recKategori');
 
             let optionsHtml = '<option value="all">Semua Dimensi Mutu</option>';
             let modalKatHtml = '<option value="">Pilih Kategori Mutu</option>';
+            let recKatHtml = '<option value="">Pilih Kategori Mutu</option>';
 
             allKategori.forEach(k => {
                 const name = k.nama_indikator || k.nama_kategori || ('Dimensi #' + k.id);
                 optionsHtml += `<option value="${k.id}">${escapeHtml(name)}</option>`;
                 modalKatHtml += `<option value="${k.id}">${escapeHtml(name)}</option>`;
+                recKatHtml += `<option value="${k.id}">${escapeHtml(name)}</option>`;
             });
 
-            filterKat.innerHTML = optionsHtml;
-            inputKat.innerHTML = modalKatHtml;
+            if (filterKat) filterKat.innerHTML = optionsHtml;
+            if (inputKat) inputKat.innerHTML = modalKatHtml;
+            if (recKat) recKat.innerHTML = recKatHtml;
+
+            const recProdi = document.getElementById('recProdi');
+            if (recProdi) {
+                let prodiHtml = '<option value="">Seluruh Program Studi FSTI (8 Prodi)</option>';
+                allProdi.forEach(p => {
+                    prodiHtml += `<option value="${p.id}">${escapeHtml(p.nama_prodi)} (${escapeHtml(p.kode_prodi || p.jenjang || 'S1')})</option>`;
+                });
+                recProdi.innerHTML = prodiHtml;
+            }
         }
 
         function updateStats() {
@@ -684,18 +1040,47 @@
         }
 
         // =====================================================================
-        // REKOMENDASI TINDAK LANJUT DEKANAT
+        // REKOMENDASI TINDAK LANJUT & SIKLUS PPEPP / PDCA
         // =====================================================================
+        function handleRecJenisChange() {
+            const jenis = document.getElementById('recJenis').value;
+            const label = document.getElementById('recMasalahLabel');
+            const textarea = document.getElementById('recMasalah');
+            const judulInput = document.getElementById('recJudul');
+            const tahapSelect = document.getElementById('recTahapPpepp');
+
+            if (jenis === 'peningkatan_berkelanjutan') {
+                label.innerHTML = 'Dasar Capaian Baik & Peluang Peningkatan Berkelanjutan: <span style="color: red;">*</span>';
+                textarea.placeholder = 'Jelaskan layanan yang nilainya sudah baik dan bagaimana standar mutunya dapat terus ditingkatkan (Continuous Improvement)...';
+                judulInput.placeholder = 'cth: Penguatan Layanan Konsultasi Akademik Berkelanjutan';
+                tahapSelect.value = 'peningkatan';
+            } else {
+                label.innerHTML = 'Uraian Temuan / Dasar Evaluasi Survei: <span style="color: red;">*</span>';
+                textarea.placeholder = 'Jelaskan temuan skor survei yang rendah atau aspirasi kritis sivitas...';
+                judulInput.placeholder = 'cth: Peningkatan Kualitas Sarpras Laboratorium';
+                tahapSelect.value = 'evaluasi';
+            }
+        }
+
         async function handleSaveRekomendasi(e) {
             e.preventDefault();
+            const btn = document.getElementById('btnSubmitRec');
+            btn.disabled = true;
+            btn.innerHTML = '<span>Mengirim Usulan...</span>';
+
+            const prodiVal = document.getElementById('recProdi').value;
+            const targetVal = document.getElementById('recTargetSelesai').value;
+
             const payload = {
                 periode_survei_id: 1,
-                kategori_indikator_id: 1,
+                kategori_indikator_id: parseInt(document.getElementById('recKategori').value) || 1,
+                jenis_tindak_lanjut: document.getElementById('recJenis').value,
+                tahap_ppepp: document.getElementById('recTahapPpepp').value,
+                program_studi_id: prodiVal ? parseInt(prodiVal) : null,
+                target_selesai: targetVal || null,
+                publikasikan_ke_sivitas: document.getElementById('recPublikasi').checked,
                 judul_rekomendasi: document.getElementById('recJudul').value,
-                penanggung_jawab: document.getElementById('recPj').value,
-                deskripsi_masalah: document.getElementById('recMasalah').value,
-                rencana_tindakan: document.getElementById('recTindakan').value,
-                status: document.getElementById('recStatus').value
+                deskripsi_masalah: document.getElementById('recMasalah').value
             };
 
             try {
@@ -706,18 +1091,122 @@
                 });
 
                 if (res.ok) {
-                    showToast('Rekomendasi berhasil diajukan ke Dekanat FSTI!');
+                    showToast('Usulan PPEPP berhasil dikirim ke Admin FSTI!');
                     document.getElementById('formAddRec').reset();
+                    document.getElementById('recPublikasi').checked = true;
+                    handleRecJenisChange();
+                    loadTindakLanjutGjm();
                 } else {
-                    showToast('Gagal mengirim rekomendasi.');
+                    const err = await res.json();
+                    showToast('Gagal: ' + (err.message || 'Periksa input usulan rekomendasi.'));
                 }
             } catch (err) {
                 showToast('Terjadi kesalahan jaringan.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<span>Kirim Usulan PPEPP ke Admin FSTI</span> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>';
             }
+        }
+
+        function formatTahapPpepp(tahap) {
+            const map = {
+                'penetapan': 'Penetapan (Plan)',
+                'pelaksanaan': 'Pelaksanaan (Do)',
+                'evaluasi': 'Evaluasi (Check)',
+                'pengendalian': 'Pengendalian (Act)',
+                'peningkatan': 'Peningkatan (PPEPP)'
+            };
+            return map[tahap] || 'Evaluasi (Check)';
+        }
+
+        async function loadTindakLanjutGjm() {
+            try {
+                const res = await fetch('/api/gjm/tindak-lanjut');
+                const data = await res.json();
+                allTindakLanjutGjm = data.data || [];
+                renderTindakLanjutGjm();
+            } catch (err) {
+                console.error('Error loadTindakLanjutGjm:', err);
+            }
+        }
+
+        function renderTindakLanjutGjm() {
+            const tbody = document.getElementById('gjmTindakLanjutTbody');
+            if (!tbody) return;
+
+            const filterJenis = document.getElementById('filterJenisTindakLanjut')?.value || 'all';
+            const filtered = allTindakLanjutGjm.filter(tl => {
+                if (filterJenis === 'all') return true;
+                return (tl.jenis_tindak_lanjut || 'perbaikan') === filterJenis;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem; color: #94a3b8;">Belum ada usulan rekomendasi / program peningkatan mutu pada filter ini.</td></tr>';
+                return;
+            }
+
+            let rows = '';
+            filtered.forEach(tl => {
+                const isCI = tl.jenis_tindak_lanjut === 'peningkatan_berkelanjutan';
+                const jenisBadge = isCI
+                    ? '<span class="pill-badge" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;">🚀 Peningkatan Berkelanjutan</span>'
+                    : '<span class="pill-badge" style="background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;">🔧 Perbaikan / Korektif</span>';
+                const tahapText = formatTahapPpepp(tl.tahap_ppepp);
+                const prodiText = tl.program_studi ? tl.program_studi.nama_prodi : 'Seluruh FSTI';
+
+                const hasPj = tl.penanggung_jawab && tl.penanggung_jawab.trim() !== '';
+                const pjBadge = hasPj 
+                    ? `<span style="font-weight: 700; color: #0284c7; background: #e0f2fe; padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; display: inline-block;">👤 ${escapeHtml(tl.penanggung_jawab)}</span>`
+                    : `<span class="pill-badge pill-secondary" style="background: #fee2e2; color: #b91c1c; font-size: 0.75rem;">⏳ Menunggu Penunjukan Admin FSTI</span>`;
+
+                const hasTindakan = tl.rencana_tindakan && tl.rencana_tindakan.trim() !== '' && tl.rencana_tindakan !== '-';
+                const targetHtml = tl.target_selesai ? `<div style="font-size: 0.75rem; color: #64748b; margin-top: 4px;">📅 Target: <strong>${escapeHtml(tl.target_selesai)}</strong></div>` : '';
+                const tindakanHtml = hasTindakan
+                    ? `<div style="max-width: 250px; font-size: 0.84rem; color: var(--dark); font-weight: 500;">${escapeHtml(tl.rencana_tindakan)}</div>${targetHtml}`
+                    : `<span style="color: #94a3b8; font-style: italic; font-size: 0.78rem;">(Belum dirumuskan Admin FSTI)</span>${targetHtml}`;
+
+                let statusBadge = '';
+                if (tl.status === 'selesai') {
+                    statusBadge = '<span class="pill-badge" style="background: #dcfce7; color: #15803d;">🟢 Selesai</span>';
+                } else if (tl.status === 'dalam_proses') {
+                    statusBadge = '<span class="pill-badge" style="background: #fef9c3; color: #a16207;">🟡 Dalam Proses</span>';
+                } else if (tl.status === 'ditolak') {
+                    statusBadge = '<span class="pill-badge" style="background: #fee2e2; color: #b91c1c;">🔴 Ditolak / Ditunda</span>';
+                } else {
+                    statusBadge = '<span class="pill-badge" style="background: #e0f2fe; color: #0369a1;">🔵 Direncanakan</span>';
+                }
+
+                const catatanHtml = tl.catatan_fakultas && tl.catatan_fakultas.trim() !== ''
+                    ? `<div style="max-width: 200px; font-size: 0.78rem; color: #64748b; font-style: italic;">"${escapeHtml(tl.catatan_fakultas)}"</div>`
+                    : `<span style="color: #cbd5e1; font-size: 0.78rem;">-</span>`;
+
+                rows += `
+                    <tr>
+                        <td style="max-width: 250px;">
+                            <strong>${escapeHtml(tl.judul_rekomendasi)}</strong>
+                            <div style="font-size: 0.75rem; color: var(--primary); font-weight: 600; margin-top: 2px;">${escapeHtml(tl.kategori_indikator ? tl.kategori_indikator.nama_indikator : 'Umum')} • ${escapeHtml(prodiText)}</div>
+                            <div style="font-size: 0.78rem; color: var(--bodytext); margin-top: 3px; line-height: 1.35;">"${escapeHtml(tl.deskripsi_masalah)}"</div>
+                        </td>
+                        <td>
+                            <div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start;">
+                                ${jenisBadge}
+                                <span class="pill-badge pill-primary" style="font-size: 0.7rem;">${escapeHtml(tahapText)}</span>
+                            </div>
+                        </td>
+                        <td>${pjBadge}</td>
+                        <td>${tindakanHtml}</td>
+                        <td>${statusBadge}</td>
+                        <td>${catatanHtml}</td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = rows;
         }
 
         window.addEventListener('DOMContentLoaded', () => {
             loadPertanyaanData();
+            loadTindakLanjutGjm();
+            loadDashboardGjm();
         });
     </script>
 </body>

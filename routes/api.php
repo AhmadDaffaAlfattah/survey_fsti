@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\FakultasDashboardController;
 use App\Http\Controllers\Api\GjmController;
+use App\Http\Controllers\Api\LaporanController;
 use App\Http\Controllers\Api\MahasiswaController;
 use App\Http\Controllers\Api\SurveyResponseController;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +29,7 @@ Route::middleware('web')->group(function () {
         Route::get('/aktif', [SurveyResponseController::class, 'listActive']);
         Route::get('/detail/{slug}', [SurveyResponseController::class, 'getSurveyDetail']);
         Route::post('/{id}/submit', [SurveyResponseController::class, 'submitSurvey']);
+        Route::get('/transparansi-tindak-lanjut', [SurveyResponseController::class, 'getTransparansiTindakLanjut']);
     });
 
     // 3. MODUL GUGUS JAMINAN MUTU (GJM)
@@ -53,6 +55,7 @@ Route::middleware('web')->group(function () {
         Route::get('/analytics/dashboard', [GjmController::class, 'getAnalyticsDashboard']);
 
         // Rekomendasi Tindak Lanjut Manajemen
+        Route::get('/tindak-lanjut', [GjmController::class, 'getTindakLanjut']);
         Route::post('/tindak-lanjut', [GjmController::class, 'storeTindakLanjut']);
     });
 
@@ -66,6 +69,12 @@ Route::middleware('web')->group(function () {
 
         // Daftar & Download Laporan Resmi PDF
         Route::get('/laporan', [FakultasDashboardController::class, 'getLaporanList']);
+    });
+
+    // 5. MODUL LAPORAN RESMI SURVEI (Khusus GJM yang dapat mengunduh dokumen laporan)
+    Route::prefix('laporan')->group(function () {
+        Route::get('/download-report', [LaporanController::class, 'downloadReport']);
+        Route::get('/template/download', [LaporanController::class, 'downloadReport']);
     });
 
     // Legacy resource mahasiswa

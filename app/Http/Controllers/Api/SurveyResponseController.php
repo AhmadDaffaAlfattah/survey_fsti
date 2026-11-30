@@ -6,12 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\Jawaban;
 use App\Models\Kuisioner;
 use App\Models\PartisipasiSurvei;
+use App\Models\PeriodeSurvei;
 use App\Models\Pertanyaan;
 use App\Models\Role;
+use App\Models\TindakLanjut;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class SurveyResponseController extends Controller
@@ -37,8 +40,13 @@ class SurveyResponseController extends Controller
               });
         });
 
-        // Ambil daftar kuesioner aktif
-        $kuisionerList = $query->latest()->get()->map(function ($k) use ($user) {
+        // Ambil daftar kuesioner aktif (prioritaskan yang sesuai role pengguna)
+        $kuisionerQuery = $query->latest()->get();
+        if ($user) {
+            $kuisionerQuery = $kuisionerQuery->sortByDesc(fn ($k) => $k->role_id === $user->role_id ? 1 : 0)->values();
+        }
+
+        $kuisionerList = $kuisionerQuery->map(function ($k) use ($user) {
             $sudahMengisi = false;
             if ($user) {
                 $sudahMengisi = PartisipasiSurvei::where('kuisioner_id', $k->id)
@@ -246,5 +254,62 @@ class SurveyResponseController extends Controller
                 'message' => 'Gagal menyimpan jawaban: ' . $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Transparansi Status Tindak Lanjut Survei 3-Bulanan (PPEPP / PDCA) untuk Sivitas Akademika.
+     * Menampilkan progres perbaikan & peningkatan mutu berkelanjutan beserta PIC tanpa mengekspos identitas pengisi survei.
+     */
+    public function getTransparansiTindakLanjut(Request $request): JsonResponse
+    {
+        $periodeAktif = PeriodeSurvei::where('status', 'aktif')->latest()->first()
+            ?? PeriodeSurvei::latest()->first();
+
+        $relations = ['kategoriIndikator', 'periode'];
+        if (Schema::hasColumn('tindak_lanjut', 'program_studi_id')) {
+            $relations[] = 'programStudi';
+        }
+
+        $query = TindakLanjut::with($relations)
+            ->when(Schema::hasColumn('tindak_lanjut', 'publikasikan_ke_sivitas'), function ($q) {
+                $q->where('publikasikan_ke_sivitas', true);
+            })
+            ->where('status', '!=', 'ditolak')
+            ->orderBy('updated_at', 'desc');
+
+        $items = $query->get()->map(function ($tl) {
+            return [
+                'id' => $tl->id,
+                'judul_rekomendasi' => $tl->judul_rekomendasi,
+                'deskripsi_masalah' => $tl->deskripsi_masalah,
+                'rencana_tindakan' => $tl->rencana_tindakan,
+                'penanggung_jawab' => $tl->penanggung_jawab,
+                'jenis_tindak_lanjut' => $tl->jenis_tindak_lanjut ?? 'perbaikan',
+                'tahap_ppepp' => $tl->tahap_ppepp ?? 'evaluasi',
+                'target_selesai' => $tl->target_selesai ? $tl->target_selesai->format('d M Y') : null,
+                'status' => $tl->status,
+                'catatan_fakultas' => $tl->catatan_fakultas,
+                'kategori' => $tl->kategoriIndikator ? $tl->kategoriIndikator->nama_indikator : 'Umum',
+                'prodi' => ($tl->relationLoaded('programStudi') && $tl->programStudi) ? $tl->programStudi->nama_prodi : 'Seluruh FSTI',
+                'periode' => $tl->periode ? $tl->periode->nama_periode : 'Periode Aktif',
+                'diperbarui_pada' => $tl->updated_at ? $tl->updated_at->format('d M Y') : null,
+            ];
+        });
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'periode_aktif' => $periodeAktif ? $periodeAktif->nama_periode : 'Periode Survei 3-Bulanan FSTI',
+                'siklus' => 'Evaluasi & Tindak Lanjut 3-Bulanan (PPEPP / PDCA)',
+                'ringkasan' => [
+                    'total' => $items->count(),
+                    'selesai' => $items->where('status', 'selesai')->count(),
+                    'dalam_proses' => $items->where('status', 'dalam_proses')->count(),
+                    'direncanakan' => $items->where('status', 'direncanakan')->count(),
+                    'peningkatan_berkelanjutan' => $items->where('jenis_tindak_lanjut', 'peningkatan_berkelanjutan')->count(),
+                ],
+                'daftar_tindak_lanjut' => $items->values(),
+            ],
+        ]);
     }
 }

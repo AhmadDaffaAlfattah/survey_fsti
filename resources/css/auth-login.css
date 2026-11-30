@@ -1,0 +1,245 @@
+/* ==========================================================================
+   Auth Login Form Stylesheet - Sistem Informasi Survei Kepuasan FSTI ITK
+   ========================================================================== */
+
+body.auth-page {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #1e40af 0%, #2563eb 50%, #1d4ed8 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow-x: hidden;
+}
+
+body.auth-page::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 48px;
+    background: rgba(15, 23, 42, 0.18);
+    pointer-events: none;
+}
+
+/* Ambient subtle background glow */
+.ambient-glow-login {
+    position: absolute;
+    width: 650px;
+    height: 650px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 70%);
+    top: -180px;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* ================= Header Topbar (Menyatu dengan warna background) ================= */
+header.topbar-login {
+    background: rgba(15, 23, 42, 0.22);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+    position: relative;
+    z-index: 20;
+    padding: 0.9rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.topbar-left-group {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+.btn-topbar-exit {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+    padding: 7px 16px;
+    border-radius: 50px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.btn-topbar-exit:hover {
+    background: rgba(255, 255, 255, 0.28);
+    border-color: rgba(255, 255, 255, 0.5);
+    color: #ffffff;
+    transform: translateX(-3px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+}
+
+.btn-topbar-exit svg {
+    transition: transform 0.2s ease;
+}
+
+.btn-topbar-exit:hover svg {
+    transform: translateX(-2px);
+}
+
+.topbar-divider {
+    width: 1px;
+    height: 28px;
+    background: rgba(255, 255, 255, 0.25);
+}
+
+.brand-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: #ffffff;
+}
+
+.brand-logo-icon {
+    width: 36px;
+    height: 36px;
+    background: #ffffff;
+    color: #2563eb;
+    border-radius: 10px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+}
+
+.brand-title-box h1 {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.2;
+    margin: 0;
+    letter-spacing: -0.01em;
+}
+
+.brand-title-box p {
+    font-size: 0.74rem;
+    color: rgba(255, 255, 255, 0.82);
+    margin: 0;
+    font-weight: 500;
+}
+
+.topbar-right-group {
+    display: flex;
+    align-items: center;
+}
+
+.campus-badge-top {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 50px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.95);
+    letter-spacing: 0.02em;
+}
+
+/* ================= Card Login Box ================= */
+.login-wrapper {
+    background: #ffffff;
+    border-radius: 22px;
+    box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    margin: 2.25rem auto;
+    position: relative;
+    z-index: 10;
+    animation: fadeInLogin 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    width: 100%;
+    max-width: 480px;
+    overflow: hidden;
+}
+
+@keyframes fadeInLogin {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.role-badge-header {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 30px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+
+.role-badge-header.fakultas {
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+}
+
+.role-badge-header.gjm {
+    background: #f5f3ff;
+    color: #7c3aed;
+    border: 1px solid #ddd6fe;
+}
+
+.role-badge-header.responden {
+    background: #f0fdf4;
+    color: #16a34a;
+    border: 1px solid #bbf7d0;
+}
+
+/* ================= Footer Bawah ================= */
+.login-footer {
+    color: rgba(255, 255, 255, 0.88);
+    text-align: center;
+    padding: 1.25rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    position: relative;
+    z-index: 10;
+    letter-spacing: 0.01em;
+}
+
+/* Responsive adjustments */
+@media (max-width: 640px) {
+    header.topbar-login {
+        padding: 0.75rem 1rem;
+    }
+
+    .topbar-divider {
+        display: none;
+    }
+
+    .campus-badge-top {
+        display: none;
+    }
+
+    .brand-title-box p {
+        display: none;
+    }
+
+    .login-wrapper {
+        margin: 1.5rem 1rem;
+        max-width: calc(100% - 2rem);
+    }
+}

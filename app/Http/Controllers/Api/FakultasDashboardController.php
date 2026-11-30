@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Laporan;
 use App\Models\PeriodeSurvei;
+use App\Models\ProgramStudi;
 use App\Models\TindakLanjut;
 use App\Services\SurveyAnalyticsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class FakultasDashboardController extends Controller
 {
@@ -37,7 +39,12 @@ class FakultasDashboardController extends Controller
         $analytics = $this->analyticsService->getDashboardSummary($periodeId ? (int) $periodeId : null);
 
         // Rekomendasi tindak lanjut aktif untuk periode ini
-        $tindakLanjutList = TindakLanjut::with(['kategoriIndikator', 'pembuat'])
+        $relations = ['kategoriIndikator', 'pembuat', 'periode'];
+        if (Schema::hasColumn('tindak_lanjut', 'program_studi_id')) {
+            $relations[] = 'programStudi';
+        }
+
+        $tindakLanjutList = TindakLanjut::with($relations)
             ->when($periodeId, fn ($q) => $q->where('periode_survei_id', $periodeId))
             ->orderBy('id', 'desc')
             ->get();
@@ -48,13 +55,14 @@ class FakultasDashboardController extends Controller
                 'periode_id' => $periodeId,
                 'ringkasan_bi' => $analytics,
                 'rekomendasi_tindak_lanjut' => $tindakLanjutList,
+                'program_studi' => ProgramStudi::orderBy('id')->get(),
             ],
         ]);
     }
 
     /**
      * Pimpinan Fakultas meninjau dan memperbarui status tindak lanjut (misal: 'dalam_proses' atau 'selesai')
-     * serta menambahkan catatan arahan pimpinan.
+     * serta menambahkan catatan arahan pimpinan, tahap PPEPP, dan PIC.
      */
     public function updateStatusTindakLanjut(Request $request, int $id): JsonResponse
     {
@@ -64,13 +72,29 @@ class FakultasDashboardController extends Controller
             'status' => 'required|in:direncanakan,dalam_proses,selesai,ditolak',
             'catatan_fakultas' => 'nullable|string',
             'penanggung_jawab' => 'nullable|string|max:150',
+            'rencana_tindakan' => 'nullable|string',
+            'jenis_tindak_lanjut' => 'nullable|in:perbaikan,peningkatan_berkelanjutan',
+            'tahap_ppepp' => 'nullable|in:penetapan,pelaksanaan,evaluasi,pengendalian,peningkatan',
+            'program_studi_id' => 'nullable|integer|exists:program_studi,id',
+            'target_selesai' => 'nullable|date',
+            'publikasikan_ke_sivitas' => 'nullable|boolean',
         ]);
+
+        if (!Schema::hasColumn('tindak_lanjut', 'jenis_tindak_lanjut')) {
+            unset(
+                $validated['jenis_tindak_lanjut'],
+                $validated['tahap_ppepp'],
+                $validated['program_studi_id'],
+                $validated['target_selesai'],
+                $validated['publikasikan_ke_sivitas']
+            );
+        }
 
         $tindakLanjut->update($validated);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Status tindak lanjut evaluasi pimpinan berhasil diperbarui',
+            'message' => 'Rencana tindakan, penanggung jawab (PIC), dan status PPEPP berhasil disimpan oleh Admin FSTI',
             'data' => $tindakLanjut,
         ]);
     }
