@@ -209,13 +209,19 @@
         function updateUserView() {
             if (!userData) return;
             document.getElementById('displayNama').innerText = userData.nama_lengkap;
-            document.getElementById('displayRole').innerText = userData.role ? userData.role.nama_role : 'Responden';
-            
+
+            const prodiObj = userData.program_studi || userData.programStudi;
+            const roleLabel = userData.role ? userData.role.nama_role.replace(/\s*FSTI$/i, '') : 'Responden';
+            const prodiName = prodiObj ? prodiObj.nama_prodi : 'FSTI ITK';
+
+            document.getElementById('displayRole').innerText = prodiObj
+                ? `${roleLabel} • ${prodiName}`
+                : (userData.role ? userData.role.nama_role : 'Responden');
+
             const initial = userData.nama_lengkap ? userData.nama_lengkap.trim().charAt(0).toUpperCase() : 'M';
             const avatarEl = document.getElementById('avatarInitial');
             if (avatarEl) avatarEl.innerText = initial;
 
-            const prodiName = userData.program_studi ? userData.program_studi.nama_prodi : 'FSTI ITK';
             document.getElementById('tagProdiAuto').innerText = `🎓 Prodi: ${prodiName}`;
         }
 

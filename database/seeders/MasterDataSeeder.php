@@ -120,6 +120,73 @@ class MasterDataSeeder extends Seeder
                 'angkatan' => null,
                 'status_aktif' => true,
             ],
+            // F. Akun Mahasiswa per Program Studi Lainnya (Total 8 Prodi FSTI, Password = NIM)
+            [
+                'id' => 6,
+                'role_id' => 3, // Mahasiswa
+                'program_studi_id' => 3, // Matematika
+                'nomor_induk' => '10231001',
+                'nama_lengkap' => 'Nadia Kusuma',
+                'email' => '10231001@student.itk.ac.id',
+                'password_hash' => Hash::make('10231001'),
+                'angkatan' => '2023',
+                'status_aktif' => true,
+            ],
+            [
+                'id' => 7,
+                'role_id' => 3, // Mahasiswa
+                'program_studi_id' => 4, // Ilmu Aktuaria
+                'nomor_induk' => '10231002',
+                'nama_lengkap' => 'Rizky Pratama',
+                'email' => '10231002@student.itk.ac.id',
+                'password_hash' => Hash::make('10231002'),
+                'angkatan' => '2023',
+                'status_aktif' => true,
+            ],
+            [
+                'id' => 8,
+                'role_id' => 3, // Mahasiswa
+                'program_studi_id' => 5, // Statistika
+                'nomor_induk' => '10231004',
+                'nama_lengkap' => 'Aulia Putri',
+                'email' => '10231004@student.itk.ac.id',
+                'password_hash' => Hash::make('10231004'),
+                'angkatan' => '2023',
+                'status_aktif' => true,
+            ],
+            [
+                'id' => 9,
+                'role_id' => 3, // Mahasiswa
+                'program_studi_id' => 6, // Bisnis Digital
+                'nomor_induk' => '10231005',
+                'nama_lengkap' => 'Bagas Saputra',
+                'email' => '10231005@student.itk.ac.id',
+                'password_hash' => Hash::make('10231005'),
+                'angkatan' => '2023',
+                'status_aktif' => true,
+            ],
+            [
+                'id' => 10,
+                'role_id' => 3, // Mahasiswa
+                'program_studi_id' => 7, // Fisika
+                'nomor_induk' => '10231006',
+                'nama_lengkap' => 'Dewi Lestari',
+                'email' => '10231006@student.itk.ac.id',
+                'password_hash' => Hash::make('10231006'),
+                'angkatan' => '2023',
+                'status_aktif' => true,
+            ],
+            [
+                'id' => 11,
+                'role_id' => 3, // Mahasiswa
+                'program_studi_id' => 8, // Teknik Elektro
+                'nomor_induk' => '10231007',
+                'nama_lengkap' => 'Fajar Nugroho',
+                'email' => '10231007@student.itk.ac.id',
+                'password_hash' => Hash::make('10231007'),
+                'angkatan' => '2023',
+                'status_aktif' => true,
+            ],
         ];
 
         foreach ($users as $u) {
