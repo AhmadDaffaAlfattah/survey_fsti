@@ -207,15 +207,9 @@ class AuthController extends Controller
      */
     public function logout(Request $request): JsonResponse|RedirectResponse
     {
-        $hadPrivateAccess = (bool) session('akses_izinkan');
-
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-
-        if ($hadPrivateAccess) {
-            session(['akses_izinkan' => true]);
-        }
 
         if ($request->wantsJson()) {
             return response()->json([
