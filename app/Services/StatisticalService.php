@@ -92,14 +92,19 @@ class StatisticalService
 
         $validRespondenCount = count($matrix);
         if ($validRespondenCount < 3) {
+            $pesan = 'Jumlah responden dengan data lengkap belum mencukupi (minimal 3 responden lengkap)';
             return [
                 'total_responden' => $validRespondenCount,
                 'total_butir' => $pertanyaanList->count(),
-                'pesan' => 'Jumlah responden dengan data lengkap belum mencukupi (minimal 3)',
+                'r_tabel_digunakan' => 0,
+                'pesan' => $pesan,
                 'validitas' => [],
                 'reliabilitas' => [
                     'cronbach_alpha' => 0,
+                    'kriteria' => 'Minimal >= 0.60',
                     'status' => 'Belum Cukup Data',
+                    'tingkat_keandalan' => '-',
+                    'interpretasi' => $pesan,
                 ],
             ];
         }
@@ -186,9 +191,14 @@ class StatisticalService
         }
 
         $numerator = ($n * $sumXY) - ($sumX * $sumY);
-        $denominator = sqrt((($n * $sumX2) - ($sumX * $sumX)) * (($n * $sumY2) - ($sumY * $sumY)));
+        $radicand = (($n * $sumX2) - ($sumX * $sumX)) * (($n * $sumY2) - ($sumY * $sumY));
 
-        if ($denominator == 0) {
+        if ($radicand <= 0) {
+            return 0.0;
+        }
+
+        $denominator = sqrt($radicand);
+        if ($denominator == 0.0) {
             return 0.0;
         }
 

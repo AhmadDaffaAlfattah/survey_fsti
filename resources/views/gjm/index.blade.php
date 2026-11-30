@@ -59,6 +59,12 @@
                     <span>Usulan Rekomendasi</span>
                 </button>
             </li>
+            <li>
+                <button class="nav-link-btn" id="btnMenuStatistik" onclick="switchSection('statistik')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                    <span>Uji Statistik</span>
+                </button>
+            </li>
         </ul>
 
         <!-- Sidebar Footer Logout -->
@@ -410,6 +416,109 @@
                 </div>
             </div>
 
+            <!-- ================= SECTION 3: UJI STATISTIK (VALIDITAS PEARSON & CRONBACH'S ALPHA) ================= -->
+            <div id="sectionStatistik" style="display: none;">
+                <div class="page-header" style="flex-wrap: wrap; gap: 1rem;">
+                    <div class="page-header-title">
+                        <h2>Uji Validitas &amp; Reliabilitas Instrumen (US-08)</h2>
+                        <p>Analisis ilmiah kualitas butir pertanyaan Likert menggunakan Korelasi Pearson Product Moment (TC-15) dan Cronbach's Alpha (TC-16).</p>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <select id="statSelectKuisioner" class="select-filter" onchange="loadUjiStatistik()" style="min-width: 220px;">
+                            <option value="1">Kuesioner Aktif (#1)</option>
+                        </select>
+                        <button type="button" class="btn-primary-action" onclick="loadUjiStatistik()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                            <span>Hitung Ulang Statistik</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPI Cards Uji Statistik -->
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-content">
+                            <p class="kpi-label">Skor Cronbach's Alpha (α)</p>
+                            <h3 class="kpi-value" id="statCronbachAlpha">0.0000</h3>
+                            <span class="kpi-sub" id="statAlphaKriteria">Kriteria: Minimal &ge; 0.60 (Standar &ge; 0.70)</span>
+                        </div>
+                        <div class="kpi-icon-box kpi-icon-blue">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-content">
+                            <p class="kpi-label">Status Reliabilitas (TC-16)</p>
+                            <h3 class="kpi-value" style="font-size: 1.25rem;" id="statAlphaStatus">-</h3>
+                            <span class="kpi-sub" id="statAlphaTingkat">Tingkat Keandalan: -</span>
+                        </div>
+                        <div class="kpi-icon-box kpi-icon-mint">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-content">
+                            <p class="kpi-label">Responden Lengkap (n)</p>
+                            <h3 class="kpi-value" id="statTotalResponden">0</h3>
+                            <span class="kpi-sub">Syarat minimal n &ge; 3 responden lengkap</span>
+                        </div>
+                        <div class="kpi-icon-box kpi-icon-cyan">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-content">
+                            <p class="kpi-label">Validitas Butir (TC-15)</p>
+                            <h3 class="kpi-value" id="statRingkasanValid">0 / 0 Valid</h3>
+                            <span class="kpi-sub" id="statRTabelInfo">r_tabel (5%): -</span>
+                        </div>
+                        <div class="kpi-icon-box kpi-icon-yellow">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interpretasi Reliabilitas -->
+                <div class="card-container" id="statInterpretasiBox" style="padding: 1.15rem 1.4rem; border-left: 4px solid var(--primary);">
+                    <strong style="color: var(--dark); font-size: 0.92rem; display: block; margin-bottom: 4px;">Interpretasi Uji Reliabilitas Instrumen:</strong>
+                    <span id="statInterpretasiText" style="font-size: 0.85rem; color: var(--bodytext);">Memuat hasil analisis statistik...</span>
+                </div>
+
+                <!-- Tabel Uji Validitas Pearson -->
+                <div class="card-container">
+                    <div class="card-header-title">
+                        <div>
+                            <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--dark);">Hasil Uji Validitas Korelasi Pearson Product Moment (TC-15)</h3>
+                            <p style="font-size: 0.82rem; color: var(--bodytext); margin-top: 2px;">
+                                Butir dinyatakan <strong>VALID</strong> apabila nilai r_hitung &ge; r_tabel (taraf signifikansi 5%), atau <strong>DROP (Tidak Valid)</strong> jika r_hitung &lt; r_tabel.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive" style="margin-top: 1rem;">
+                        <table class="tw-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 70px;">No.</th>
+                                    <th>Butir Pertanyaan Likert</th>
+                                    <th>Dimensi Mutu</th>
+                                    <th>r_hitung</th>
+                                    <th>r_tabel (5%)</th>
+                                    <th>Perbandingan</th>
+                                    <th>Status Validitas</th>
+                                </tr>
+                            </thead>
+                            <tbody id="statValiditasTbody">
+                                <tr><td colspan="7" style="text-align: center; color: #94a3b8; padding: 2rem;">Memuat hasil uji validitas butir...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
         </main>
     </div>
 
@@ -523,6 +632,7 @@
     <script>
         let allPertanyaan = [];
         let allKategori = [];
+        let allKuisioner = [];
         let allProdi = [];
         let allTindakLanjutGjm = [];
         let currentFilterKategori = 'all';
@@ -573,17 +683,21 @@
             const secL = document.getElementById('sectionLaporan');
             const secQ = document.getElementById('sectionPertanyaan');
             const secR = document.getElementById('sectionRekomendasi');
+            const secS = document.getElementById('sectionStatistik');
             const btnL = document.getElementById('btnMenuLaporan');
             const btnQ = document.getElementById('btnMenuPertanyaan');
             const btnR = document.getElementById('btnMenuRekomendasi');
+            const btnS = document.getElementById('btnMenuStatistik');
 
             if (secL) secL.style.display = 'none';
             if (secQ) secQ.style.display = 'none';
             if (secR) secR.style.display = 'none';
+            if (secS) secS.style.display = 'none';
 
             if (btnL) btnL.classList.remove('active');
             if (btnQ) btnQ.classList.remove('active');
             if (btnR) btnR.classList.remove('active');
+            if (btnS) btnS.classList.remove('active');
 
             if (sectionId === 'laporan' || sectionId === 'dashboard') {
                 if (secL) secL.style.display = 'block';
@@ -596,6 +710,10 @@
                 if (secR) secR.style.display = 'block';
                 if (btnR) btnR.classList.add('active');
                 loadTindakLanjutGjm();
+            } else if (sectionId === 'statistik') {
+                if (secS) secS.style.display = 'block';
+                if (btnS) btnS.classList.add('active');
+                loadUjiStatistik();
             }
         }
 
@@ -773,6 +891,7 @@
                 if (json.data && json.data.pertanyaan) {
                     allPertanyaan = json.data.pertanyaan;
                     allKategori = json.data.kategori || [];
+                    allKuisioner = json.data.kuisioner || [];
                     allProdi = json.data.program_studi || [];
                 } else if (Array.isArray(json.data)) {
                     allPertanyaan = json.data;
@@ -825,6 +944,17 @@
                     prodiHtml += `<option value="${p.id}">${escapeHtml(p.nama_prodi)} (${escapeHtml(p.kode_prodi || p.jenjang || 'S1')})</option>`;
                 });
                 recProdi.innerHTML = prodiHtml;
+            }
+
+            const statKuisioner = document.getElementById('statSelectKuisioner');
+            if (statKuisioner && allKuisioner.length > 0) {
+                const currentVal = statKuisioner.value;
+                statKuisioner.innerHTML = allKuisioner.map(k =>
+                    `<option value="${k.id}">${escapeHtml(k.judul || ('Kuesioner #' + k.id))}</option>`
+                ).join('');
+                if ([...statKuisioner.options].some(opt => opt.value === currentVal)) {
+                    statKuisioner.value = currentVal;
+                }
             }
         }
 
@@ -1263,6 +1393,90 @@
                 `;
             });
             tbody.innerHTML = rows;
+        }
+
+        // =====================================================================
+        // UJI STATISTIK (VALIDITAS PEARSON & RELIABILITAS CRONBACH'S ALPHA)
+        // =====================================================================
+        async function loadUjiStatistik() {
+            const selectEl = document.getElementById('statSelectKuisioner');
+            const kuisionerId = selectEl ? (selectEl.value || 1) : 1;
+            const tbody = document.getElementById('statValiditasTbody');
+
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #94a3b8; padding: 2rem;">Menghitung Korelasi Pearson & Cronbach\'s Alpha...</td></tr>';
+            }
+
+            try {
+                const res = await fetch(`/api/gjm/analytics/uji-statistik/${kuisionerId}`, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                const json = await res.json();
+                const stat = json.data || {};
+                const rel = stat.reliabilitas || {};
+                const validitas = stat.validitas || [];
+
+                const alphaVal = Number(rel.cronbach_alpha ?? 0);
+                document.getElementById('statCronbachAlpha').innerText = alphaVal.toFixed(4);
+                document.getElementById('statAlphaKriteria').innerText = `Kriteria: ${rel.kriteria || 'Minimal >= 0.60'}`;
+
+                const statusEl = document.getElementById('statAlphaStatus');
+                const statusRaw = rel.status || 'Belum Cukup Data';
+                const statusLower = statusRaw.toLowerCase();
+                if (statusLower.includes('tidak') || statusLower.includes('kosong') || statusLower.includes('belum')) {
+                    statusEl.innerHTML = `<span class="pill-badge pill-danger" style="font-size: 0.85rem; padding: 5px 12px;">${escapeHtml(statusRaw.toUpperCase())}</span>`;
+                } else if (statusLower.includes('cukup')) {
+                    statusEl.innerHTML = `<span class="pill-badge pill-warning" style="font-size: 0.85rem; padding: 5px 12px;">${escapeHtml(statusRaw.toUpperCase())}</span>`;
+                } else {
+                    statusEl.innerHTML = `<span class="pill-badge pill-success" style="font-size: 0.85rem; padding: 5px 12px;">${escapeHtml(statusRaw.toUpperCase())}</span>`;
+                }
+
+                document.getElementById('statAlphaTingkat').innerText = `Tingkat Keandalan: ${rel.tingkat_keandalan || '-'}`;
+                document.getElementById('statTotalResponden').innerText = stat.total_responden ?? 0;
+
+                const validCount = validitas.filter(v => (v.status || '').toLowerCase() === 'valid').length;
+                const totalButir = stat.total_butir ?? validitas.length;
+                document.getElementById('statRingkasanValid').innerText = `${validCount} / ${totalButir} Valid`;
+                document.getElementById('statRTabelInfo').innerText = stat.r_tabel_digunakan
+                    ? `r_tabel (5%): ${Number(stat.r_tabel_digunakan).toFixed(4)}`
+                    : 'r_tabel (5%): Belum dihitung';
+
+                const interpEl = document.getElementById('statInterpretasiText');
+                if (interpEl) {
+                    interpEl.innerText = stat.pesan || rel.interpretasi || 'Belum ada ringkasan statistik untuk kuesioner ini.';
+                }
+
+                if (!tbody) return;
+
+                if (validitas.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #94a3b8; padding: 2rem;">${escapeHtml(stat.pesan || 'Belum ada data butir pertanyaan Likert atau responden lengkap belum mencapai minimal 3.')}</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = validitas.map((item, idx) => {
+                    const isValid = (item.status || '').toLowerCase() === 'valid';
+                    const statusBadge = isValid
+                        ? '<span class="pill-badge pill-success">VALID</span>'
+                        : '<span class="pill-badge pill-danger">DROP / Tidak Valid</span>';
+
+                    return `
+                        <tr>
+                            <td><strong>#${item.urutan || (idx + 1)}</strong></td>
+                            <td style="max-width: 340px;">${escapeHtml(item.teks_pertanyaan)}</td>
+                            <td><span class="pill-badge pill-primary">${escapeHtml(item.kategori || '-')}</span></td>
+                            <td><strong>${Number(item.r_hitung).toFixed(4)}</strong></td>
+                            <td>${Number(item.r_tabel).toFixed(4)}</td>
+                            <td style="font-size: 0.78rem; color: var(--bodytext);">${escapeHtml(item.keterangan || '-')}</td>
+                            <td>${statusBadge}</td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (err) {
+                console.error('Error loadUjiStatistik:', err);
+                if (tbody) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #ef4444; padding: 2rem;">Gagal memuat hasil uji statistik dari server.</td></tr>';
+                }
+            }
         }
 
         window.addEventListener('DOMContentLoaded', () => {
