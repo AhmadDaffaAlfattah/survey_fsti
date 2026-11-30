@@ -14,6 +14,7 @@ use App\Services\SurveyAnalyticsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -115,7 +116,7 @@ class GjmController extends Controller
             $query->where('kuisioner_id', $kuisionerId);
         }
 
-        $pertanyaan = $query->orderBy('urutan', 'asc')->get();
+        $pertanyaan = $query->orderBy('urutan', 'asc')->orderBy('id', 'asc')->get();
         $kategori = KategoriIndikator::all();
         $kuisionerList = Kuisioner::latest()->get();
         $programStudi = ProgramStudi::orderBy('id')->get();
@@ -139,17 +140,29 @@ class GjmController extends Controller
             'kategori_indikator_id' => 'required|integer|exists:kategori_indikator,id',
             'teks_pertanyaan' => 'required|string',
             'tipe_jawaban' => 'required|in:skala_likert_4,skala_likert_5,teks_esai,pilihan_ganda',
-            'urutan' => 'nullable|integer',
+            'urutan' => 'nullable|integer|min:1',
             'wajib_diisi' => 'boolean',
         ]);
 
-        $validated['kuisioner_id'] = $targetKuisionerId;
-        if (!isset($validated['urutan'])) {
+        $pertanyaan = DB::transaction(function () use ($validated, $targetKuisionerId) {
+            $validated['kuisioner_id'] = $targetKuisionerId;
+            $requestedUrutan = $validated['urutan'] ?? null;
             $lastUrutan = Pertanyaan::where('kuisioner_id', $targetKuisionerId)->max('urutan') ?? 0;
             $validated['urutan'] = $lastUrutan + 1;
-        }
 
-        $pertanyaan = Pertanyaan::create($validated);
+            $created = Pertanyaan::create($validated);
+
+            if ($requestedUrutan !== null) {
+                $this->movePertanyaanToUrutan($created, (int) $requestedUrutan);
+                $created->refresh();
+            } else {
+                $this->normalizeUrutanKuisioner((int) $targetKuisionerId);
+                $created->refresh();
+            }
+
+            return $created;
+        });
+
         $pertanyaan->load(['kategoriIndikator', 'kuisioner']);
 
         return response()->json([
@@ -167,11 +180,23 @@ class GjmController extends Controller
             'kategori_indikator_id' => 'sometimes|integer|exists:kategori_indikator,id',
             'teks_pertanyaan' => 'sometimes|string',
             'tipe_jawaban' => 'sometimes|in:skala_likert_4,skala_likert_5,teks_esai,pilihan_ganda',
-            'urutan' => 'sometimes|integer',
+            'urutan' => 'sometimes|integer|min:1',
             'wajib_diisi' => 'sometimes|boolean',
         ]);
 
-        $pertanyaan->update($validated);
+        DB::transaction(function () use ($pertanyaan, $validated) {
+            $newUrutan = $validated['urutan'] ?? null;
+            unset($validated['urutan']);
+
+            if (!empty($validated)) {
+                $pertanyaan->update($validated);
+            }
+
+            if ($newUrutan !== null) {
+                $this->movePertanyaanToUrutan($pertanyaan, (int) $newUrutan);
+                $pertanyaan->refresh();
+            }
+        });
 
         return response()->json([
             'status' => 'success',
@@ -183,7 +208,12 @@ class GjmController extends Controller
     public function deletePertanyaan(int $id): JsonResponse
     {
         $pertanyaan = Pertanyaan::findOrFail($id);
-        $pertanyaan->delete();
+        $kuisionerId = (int) $pertanyaan->kuisioner_id;
+
+        DB::transaction(function () use ($pertanyaan, $kuisionerId) {
+            $pertanyaan->delete();
+            $this->normalizeUrutanKuisioner($kuisionerId);
+        });
 
         return response()->json([
             'status' => 'success',
@@ -195,40 +225,116 @@ class GjmController extends Controller
     {
         $validated = $request->validate([
             'id' => 'required|integer|exists:pertanyaan,id',
-            'direction' => 'required|in:up,down',
+            'direction' => 'nullable|required_without:target_urutan|in:up,down',
+            'target_urutan' => 'nullable|required_without:direction|integer|min:1',
         ]);
 
         $current = Pertanyaan::findOrFail($validated['id']);
-        $kuisionerId = $current->kuisioner_id;
-        $currentUrutan = $current->urutan ?? 1;
 
-        if ($validated['direction'] === 'up') {
-            $swapWith = Pertanyaan::where('kuisioner_id', $kuisionerId)
-                ->where('urutan', '<', $currentUrutan)
-                ->orderBy('urutan', 'desc')
-                ->first();
-        } else {
-            $swapWith = Pertanyaan::where('kuisioner_id', $kuisionerId)
-                ->where('urutan', '>', $currentUrutan)
+        $result = DB::transaction(function () use ($current, $validated) {
+            $items = Pertanyaan::where('kuisioner_id', $current->kuisioner_id)
                 ->orderBy('urutan', 'asc')
-                ->first();
-        }
+                ->orderBy('id', 'asc')
+                ->get()
+                ->values();
 
-        if ($swapWith) {
-            $otherUrutan = $swapWith->urutan;
-            $swapWith->update(['urutan' => $currentUrutan]);
-            $current->update(['urutan' => $otherUrutan]);
+            $total = $items->count();
+            $currentIndex = $items->search(fn ($item) => $item->id === $current->id);
 
+            if ($currentIndex === false || $total <= 1) {
+                $this->persistSequentialOrder($items);
+                return ['moved' => false, 'items' => $items];
+            }
+
+            if (isset($validated['target_urutan'])) {
+                $targetIndex = max(0, min($total - 1, ((int) $validated['target_urutan']) - 1));
+            } else {
+                $targetIndex = $validated['direction'] === 'up' ? $currentIndex - 1 : $currentIndex + 1;
+            }
+
+            if ($targetIndex < 0 || $targetIndex >= $total || $targetIndex === $currentIndex) {
+                $this->persistSequentialOrder($items);
+                return ['moved' => false, 'items' => $items];
+            }
+
+            $list = $items->all();
+            $movedItem = array_splice($list, $currentIndex, 1)[0];
+            array_splice($list, $targetIndex, 0, [$movedItem]);
+
+            $reordered = collect($list);
+            $this->persistSequentialOrder($reordered);
+
+            return ['moved' => true, 'items' => $reordered];
+        });
+
+        if ($result['moved']) {
             return response()->json([
                 'status' => 'success',
                 'message' => 'Urutan pertanyaan berhasil dipindahkan',
+                'data' => $result['items']->values(),
             ]);
         }
 
         return response()->json([
             'status' => 'info',
-            'message' => 'Pertanyaan sudah berada di posisi paling ujung',
+            'message' => 'Pertanyaan sudah berada di posisi tersebut',
         ]);
+    }
+
+    /**
+     * Pindahkan butir pertanyaan langsung ke nomor urut target dan rapikan urutan 1..N
+     */
+    private function movePertanyaanToUrutan(Pertanyaan $pertanyaan, int $targetUrutan): void
+    {
+        $items = Pertanyaan::where('kuisioner_id', $pertanyaan->kuisioner_id)
+            ->orderBy('urutan', 'asc')
+            ->orderBy('id', 'asc')
+            ->get()
+            ->values();
+
+        $total = $items->count();
+        if ($total === 0) {
+            return;
+        }
+
+        $currentIndex = $items->search(fn ($item) => $item->id === $pertanyaan->id);
+        $targetIndex = max(0, min($total - 1, $targetUrutan - 1));
+
+        if ($currentIndex !== false && $currentIndex !== $targetIndex) {
+            $list = $items->all();
+            $movedItem = array_splice($list, $currentIndex, 1)[0];
+            array_splice($list, $targetIndex, 0, [$movedItem]);
+            $items = collect($list);
+        }
+
+        $this->persistSequentialOrder($items);
+    }
+
+    /**
+     * Normalisasi urutan pertanyaan pada suatu kuisioner menjadi 1..N tanpa duplikat
+     */
+    private function normalizeUrutanKuisioner(int $kuisionerId): void
+    {
+        $items = Pertanyaan::where('kuisioner_id', $kuisionerId)
+            ->orderBy('urutan', 'asc')
+            ->orderBy('id', 'asc')
+            ->get()
+            ->values();
+
+        $this->persistSequentialOrder($items);
+    }
+
+    /**
+     * Simpan urutan sekuensial 1..N untuk koleksi pertanyaan
+     */
+    private function persistSequentialOrder($items): void
+    {
+        foreach ($items->values() as $idx => $item) {
+            $newOrder = $idx + 1;
+            if ((int) $item->urutan !== $newOrder) {
+                $item->update(['urutan' => $newOrder]);
+            }
+        }
     }
 
     // =========================================================================

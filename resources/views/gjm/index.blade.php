@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>GJM Panel — Gugus Jaminan Mutu FSTI ITK</title>
     <link rel="icon" type="image/jpeg" href="{{ asset('images/logo-fsti.jpg') }}">
     <!-- Google Fonts: Plus Jakarta Sans (TailwindAdmin default) -->
@@ -528,6 +529,15 @@
         let currentFilterTipe = 'all';
         let searchQuery = '';
         let pendingDeleteId = null;
+        let isReordering = false;
+
+        function getApiHeaders(hasBody = true) {
+            const headers = { 'Accept': 'application/json' };
+            if (hasBody) headers['Content-Type'] = 'application/json';
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            if (csrf) headers['X-CSRF-TOKEN'] = csrf;
+            return headers;
+        }
 
         function showToast(message) {
             const container = document.getElementById('toastContainer');
@@ -852,24 +862,36 @@
                 return matchSearch && matchKat && matchTipe;
             });
 
-            // Sort by urutan
-            filtered.sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
+            // Sort by urutan lalu id agar selalu konsisten
+            filtered.sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || (a.id - b.id));
 
             if (filtered.length === 0) {
                 container.innerHTML = `<div class="empty-state">Tidak ada butir pertanyaan yang sesuai dengan kriteria filter.</div>`;
                 return;
             }
 
+            const totalAll = allPertanyaan.length;
+            const isFiltered = searchQuery !== '' || currentFilterKategori !== 'all' || currentFilterTipe !== 'all';
+
             let html = '';
-            filtered.forEach(q => {
+            filtered.forEach((q, idx) => {
                 const isLikert = q.tipe_jawaban !== 'teks_esai';
                 const tipeClass = isLikert ? 'pill-secondary' : 'pill-warning';
                 const tipeLabel = isLikert ? 'Skala Likert (1-5)' : 'Esai Terbuka';
                 const katName = q.kategori_indikator?.nama_indikator || q.kategori?.nama_kategori || 'Dimensi Mutu';
 
+                const isFirst = !isFiltered && idx === 0;
+                const isLast = !isFiltered && idx === filtered.length - 1;
+                const currentPos = q.urutan || (idx + 1);
+
+                let posOptions = '';
+                for (let pos = 1; pos <= totalAll; pos++) {
+                    posOptions += `<option value="${pos}" ${pos === currentPos ? 'selected' : ''}>No. ${pos}</option>`;
+                }
+
                 html += `
                     <div class="q-item-card">
-                        <div class="q-order-badge">#${q.urutan || q.id}</div>
+                        <div class="q-order-badge">#${currentPos}</div>
                         <div class="q-info-col">
                             <div class="q-title-text">${escapeHtml(q.teks_pertanyaan)}</div>
                             <div class="q-badges-wrap">
@@ -879,10 +901,13 @@
                             </div>
                         </div>
                         <div class="q-actions-col">
-                            <button type="button" class="btn-icon-action" title="Geser ke Atas" onclick="moveOrder(${q.id}, 'up')">
+                            <select class="select-filter" style="padding: 4px 8px; font-size: 0.76rem; height: 32px; width: auto;" title="Pindah langsung ke nomor urut" onchange="moveToPosition(${q.id}, this.value)">
+                                ${posOptions}
+                            </select>
+                            <button type="button" class="btn-icon-action" title="Geser ke Atas" onclick="moveOrder(${q.id}, 'up')" ${isFirst ? 'disabled style="opacity:0.4;cursor:not-allowed;"' : ''}>
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="18 15 12 9 6 15"></polyline></svg>
                             </button>
-                            <button type="button" class="btn-icon-action" title="Geser ke Bawah" onclick="moveOrder(${q.id}, 'down')">
+                            <button type="button" class="btn-icon-action" title="Geser ke Bawah" onclick="moveOrder(${q.id}, 'down')" ${isLast ? 'disabled style="opacity:0.4;cursor:not-allowed;"' : ''}>
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"></polyline></svg>
                             </button>
                             <button type="button" class="btn-icon-action btn-icon-edit" title="Edit Pertanyaan" onclick="openEditModal(${q.id})">
@@ -907,21 +932,57 @@
         }
 
         async function moveOrder(id, direction) {
+            if (isReordering) return;
+            isReordering = true;
             try {
                 const res = await fetch('/api/gjm/pertanyaan/reorder', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: getApiHeaders(true),
                     body: JSON.stringify({ id: id, direction: direction })
                 });
 
-                if (res.ok) {
-                    showToast('Urutan pertanyaan berhasil dipindahkan.');
-                    loadPertanyaanData();
+                const json = await res.json().catch(() => ({}));
+                if (res.ok && json.status === 'success') {
+                    showToast(json.message || 'Urutan pertanyaan berhasil dipindahkan.');
+                    await loadPertanyaanData();
+                } else if (res.ok && json.status === 'info') {
+                    showToast(json.message || 'Pertanyaan sudah berada di posisi paling ujung.');
                 } else {
-                    showToast('Gagal memindahkan urutan.');
+                    showToast('Gagal memindahkan urutan: ' + (json.message || `HTTP ${res.status}`));
                 }
             } catch (err) {
                 console.error(err);
+                showToast('Terjadi kesalahan jaringan saat memindahkan urutan.');
+            } finally {
+                isReordering = false;
+            }
+        }
+
+        async function moveToPosition(id, targetUrutan) {
+            if (isReordering) return;
+            isReordering = true;
+            try {
+                const res = await fetch('/api/gjm/pertanyaan/reorder', {
+                    method: 'POST',
+                    headers: getApiHeaders(true),
+                    body: JSON.stringify({ id: id, target_urutan: parseInt(targetUrutan) })
+                });
+
+                const json = await res.json().catch(() => ({}));
+                if (res.ok && json.status === 'success') {
+                    showToast(`Pertanyaan dipindahkan ke posisi #${targetUrutan}.`);
+                    await loadPertanyaanData();
+                } else if (res.ok && json.status === 'info') {
+                    showToast(json.message || 'Posisi tidak berubah.');
+                } else {
+                    showToast('Gagal memindahkan posisi: ' + (json.message || `HTTP ${res.status}`));
+                    await loadPertanyaanData();
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Terjadi kesalahan jaringan.');
+            } finally {
+                isReordering = false;
             }
         }
 
@@ -965,7 +1026,7 @@
             const tipeJawaban = rawTipe === 'teks_esai' ? 'teks_esai' : 'skala_likert_5';
 
             const payload = {
-                kuisioner_id: 1,
+                kuisioner_id: allPertanyaan[0]?.kuisioner_id || 1,
                 teks_pertanyaan: document.getElementById('inputTeks').value,
                 kategori_indikator_id: parseInt(document.getElementById('inputKategori').value),
                 tipe_jawaban: tipeJawaban,
@@ -979,7 +1040,7 @@
             try {
                 const res = await fetch(url, {
                     method: method,
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: getApiHeaders(true),
                     body: JSON.stringify(payload)
                 });
 
@@ -1021,7 +1082,8 @@
 
             try {
                 const res = await fetch(`/api/gjm/pertanyaan/${pendingDeleteId}`, {
-                    method: 'DELETE'
+                    method: 'DELETE',
+                    headers: getApiHeaders(false)
                 });
 
                 if (res.ok) {
@@ -1086,7 +1148,7 @@
             try {
                 const res = await fetch('/api/gjm/tindak-lanjut', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: getApiHeaders(true),
                     body: JSON.stringify(payload)
                 });
 
