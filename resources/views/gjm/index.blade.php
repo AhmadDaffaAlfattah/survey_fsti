@@ -60,6 +60,12 @@
                 </button>
             </li>
             <li>
+                <button class="nav-link-btn" id="btnMenuPeriode" onclick="switchSection('periode')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                    <span>Periode Survei</span>
+                </button>
+            </li>
+            <li>
                 <button class="nav-link-btn" id="btnMenuStatistik" onclick="switchSection('statistik')">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
                     <span>Uji Statistik</span>
@@ -98,12 +104,15 @@
             <!-- ================= SECTION: LAPORAN HASIL PENGISIAN SURVEI (DASHBOARD) ================= -->
             <div id="sectionLaporan" style="display: none;">
                 <!-- Page Header -->
-                <div class="page-header">
+                <div class="page-header" style="flex-wrap: wrap; gap: 1rem;">
                     <div class="page-header-title">
                         <h2>Laporan Hasil Pengisian Survei Mutu FSTI</h2>
                         <p>Executive Dashboard monitoring capaian indeks kepuasan, analisis dimensi ServQual, dan rekapitulasi data responden.</p>
                     </div>
-                    <div>
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <select id="filterProdiGjm" class="select-filter" onchange="loadDashboardGjm()" style="min-width: 230px;">
+                            <option value="">Semua Program Studi (8 Prodi FSTI)</option>
+                        </select>
                         <a href="/api/laporan/download-report" target="_blank" class="btn-primary-action" style="background: #0284c7; text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                             <span>Unduh Laporan (PDF)</span>
@@ -177,7 +186,7 @@
                     <div class="chart-card">
                         <div class="card-header-title">
                             <span>Perbandingan Skor 8 Program Studi FSTI</span>
-                            <span class="pill-badge pill-secondary">8 Prodi FSTI</span>
+                            <span class="pill-badge pill-secondary" id="gjmBarPillBadge">8 Prodi FSTI</span>
                         </div>
                         <div class="chart-canvas-box">
                             <canvas id="gjmChartBar"></canvas>
@@ -519,6 +528,102 @@
                 </div>
             </div>
 
+            <!-- ================= SECTION 4: KELOLA PERIODE SURVEI ================= -->
+            <div id="sectionPeriode" style="display: none;">
+                <div class="page-header">
+                    <div class="page-header-title">
+                        <h2>Kelola Periode Survei</h2>
+                        <p>Atur jadwal pelaksanaan periode survei kepuasan dan status aktivasi pengisian kuesioner sivitas FSTI.</p>
+                    </div>
+                </div>
+
+                <!-- Form Tambah Periode Survei -->
+                <div class="card-container" style="margin-bottom: 1.5rem;">
+                    <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--dark); margin-bottom: 0.35rem;">
+                        Tambah Periode Survei Baru
+                    </h3>
+                    <p style="font-size: 0.82rem; color: var(--bodytext); margin-bottom: 1.25rem;">
+                        Buat periode pelaksanaan survei baru dan tetapkan statusnya menjadi <strong>Aktif</strong> agar dapat digunakan dalam siklus survei berjalan.
+                    </p>
+
+                    <form id="formPeriodeSurvei" onsubmit="handleSavePeriode(event)">
+                        <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                            <div>
+                                <label class="form-label" for="periodeNama">Nama Periode Survei: <span style="color: red;">*</span></label>
+                                <input type="text" id="periodeNama" class="form-input" placeholder="cth: Semester Genap 2025/2026" oninput="autoSyncPeriodeMeta(this.value)" required>
+                            </div>
+                            <div>
+                                <label class="form-label" for="periodeTahunAkademik">Tahun Akademik: <span style="color: red;">*</span></label>
+                                <input type="text" id="periodeTahunAkademik" class="form-input" value="2025/2026" placeholder="cth: 2025/2026" required>
+                            </div>
+                            <div>
+                                <label class="form-label" for="periodeSemester">Semester: <span style="color: red;">*</span></label>
+                                <select id="periodeSemester" class="form-select" required>
+                                    <option value="genap" selected>Genap</option>
+                                    <option value="ganjil">Ganjil</option>
+                                    <option value="pendek">Pendek</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+                            <div>
+                                <label class="form-label" for="periodeMulai">Tanggal Mulai: <span style="color: red;">*</span></label>
+                                <input type="date" id="periodeMulai" class="form-input" required>
+                            </div>
+                            <div>
+                                <label class="form-label" for="periodeSelesai">Tanggal Selesai: <span style="color: red;">*</span></label>
+                                <input type="date" id="periodeSelesai" class="form-input" required>
+                            </div>
+                            <div>
+                                <label class="form-label" for="periodeStatus">Status Periode: <span style="color: red;">*</span></label>
+                                <select id="periodeStatus" class="form-select" required>
+                                    <option value="aktif" selected>Aktif</option>
+                                    <option value="draft">Draft</option>
+                                    <option value="selesai">Selesai</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-primary-action" id="btnSubmitPeriode">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                            <span>Simpan Periode</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Tabel Daftar Periode Survei -->
+                <div class="card-container">
+                    <div class="card-header-title">
+                        <div>
+                            <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--dark);">Daftar Periode Survei</h3>
+                            <p style="font-size: 0.82rem; color: var(--bodytext); margin-top: 2px;">
+                                Monitoring seluruh periode survei FSTI ITK beserta rentang tanggal dan status keaktifannya.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive" style="margin-top: 1rem;">
+                        <table class="tw-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 55px;">No</th>
+                                    <th>Nama Periode</th>
+                                    <th>Tahun / Semester</th>
+                                    <th>Tanggal Mulai</th>
+                                    <th>Tanggal Selesai</th>
+                                    <th>Status</th>
+                                    <th style="min-width: 150px;">Ubah Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="periodeTbody">
+                                <tr><td colspan="7" style="text-align: center; color: #94a3b8; padding: 2rem;">Memuat daftar periode survei...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
         </main>
     </div>
 
@@ -678,26 +783,31 @@
 
         let gjmRadarChart = null;
         let gjmBarChart = null;
+        let gjmProdiFilterInitialized = false;
 
         function switchSection(sectionId) {
             const secL = document.getElementById('sectionLaporan');
             const secQ = document.getElementById('sectionPertanyaan');
             const secR = document.getElementById('sectionRekomendasi');
             const secS = document.getElementById('sectionStatistik');
+            const secP = document.getElementById('sectionPeriode');
             const btnL = document.getElementById('btnMenuLaporan');
             const btnQ = document.getElementById('btnMenuPertanyaan');
             const btnR = document.getElementById('btnMenuRekomendasi');
             const btnS = document.getElementById('btnMenuStatistik');
+            const btnP = document.getElementById('btnMenuPeriode');
 
             if (secL) secL.style.display = 'none';
             if (secQ) secQ.style.display = 'none';
             if (secR) secR.style.display = 'none';
             if (secS) secS.style.display = 'none';
+            if (secP) secP.style.display = 'none';
 
             if (btnL) btnL.classList.remove('active');
             if (btnQ) btnQ.classList.remove('active');
             if (btnR) btnR.classList.remove('active');
             if (btnS) btnS.classList.remove('active');
+            if (btnP) btnP.classList.remove('active');
 
             if (sectionId === 'laporan' || sectionId === 'dashboard') {
                 if (secL) secL.style.display = 'block';
@@ -714,16 +824,40 @@
                 if (secS) secS.style.display = 'block';
                 if (btnS) btnS.classList.add('active');
                 loadUjiStatistik();
+            } else if (sectionId === 'periode') {
+                if (secP) secP.style.display = 'block';
+                if (btnP) btnP.classList.add('active');
+                loadPeriodeData();
             }
         }
 
         async function loadDashboardGjm() {
             try {
-                const res = await fetch('/api/fakultas/dashboard');
+                const prodiSelect = document.getElementById('filterProdiGjm');
+                const selectedProdiId = prodiSelect ? prodiSelect.value : '';
+                const queryString = selectedProdiId ? `?program_studi_id=${encodeURIComponent(selectedProdiId)}` : '';
+
+                const res = await fetch(`/api/fakultas/dashboard${queryString}`, {
+                    headers: { 'Accept': 'application/json' }
+                });
                 const data = await res.json();
                 if (!data.data) return;
 
+                if (!gjmProdiFilterInitialized && prodiSelect && Array.isArray(data.data.program_studi)) {
+                    const prevVal = prodiSelect.value;
+                    prodiSelect.innerHTML = '<option value="">Semua Program Studi (8 Prodi FSTI)</option>' +
+                        data.data.program_studi.map(p => `<option value="${p.id}">${escapeHtml(p.nama_prodi)}</option>`).join('');
+                    if (prevVal) prodiSelect.value = prevVal;
+                    gjmProdiFilterInitialized = true;
+                }
+
                 const bi = data.data.ringkasan_bi;
+                const barBadge = document.getElementById('gjmBarPillBadge');
+                if (barBadge) {
+                    barBadge.innerText = bi.filter_program_studi_nama
+                        ? `Filter: ${bi.filter_program_studi_nama}`
+                        : '8 Prodi FSTI';
+                }
                 document.getElementById('gjmKpiSkor').innerHTML = `${bi.indeks_kepuasan} <span style="font-size: 0.95rem; color: #94a3b8; font-weight: 500;">/ 5.0</span>`;
                 document.getElementById('gjmKpiKategori').innerText = bi.kategori_indeks;
                 document.getElementById('gjmKpiResponden').innerText = bi.total_responden;
@@ -1479,10 +1613,150 @@
             }
         }
 
+        // =====================================================================
+        // KELOLA PERIODE SURVEI
+        // =====================================================================
+        function autoSyncPeriodeMeta(nama) {
+            const lower = (nama || '').toLowerCase();
+            const semEl = document.getElementById('periodeSemester');
+            if (semEl) {
+                if (lower.includes('genap')) semEl.value = 'genap';
+                else if (lower.includes('ganjil')) semEl.value = 'ganjil';
+                else if (lower.includes('pendek')) semEl.value = 'pendek';
+            }
+
+            const taEl = document.getElementById('periodeTahunAkademik');
+            const matchTa = (nama || '').match(/\b(20\d{2}\s*\/\s*20\d{2})\b/);
+            if (taEl && matchTa) {
+                taEl.value = matchTa[1].replace(/\s+/g, '');
+            }
+        }
+
+        function formatDateOnly(val) {
+            if (!val) return '-';
+            return String(val).substring(0, 10);
+        }
+
+        async function loadPeriodeData() {
+            const tbody = document.getElementById('periodeTbody');
+            if (!tbody) return;
+
+            try {
+                const res = await fetch('/api/gjm/periode', {
+                    headers: { 'Accept': 'application/json' }
+                });
+                const json = await res.json();
+                const list = json.data || [];
+
+                if (list.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #94a3b8; padding: 2rem;">Belum ada periode survei terdaftar.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = list.map((p, idx) => {
+                    const statusRaw = (p.status || 'draft').toLowerCase();
+                    let statusBadge = '<span class="pill-badge pill-secondary">DRAFT</span>';
+                    if (statusRaw === 'aktif') {
+                        statusBadge = '<span class="pill-badge pill-success">AKTIF</span>';
+                    } else if (statusRaw === 'selesai') {
+                        statusBadge = '<span class="pill-badge pill-primary">SELESAI</span>';
+                    }
+
+                    const semLabel = (p.semester || '-').charAt(0).toUpperCase() + (p.semester || '-').slice(1);
+
+                    return `
+                        <tr>
+                            <td><strong>${idx + 1}</strong></td>
+                            <td>
+                                <strong style="color: var(--dark);">${escapeHtml(p.nama_periode)}</strong>
+                                <div style="font-size: 0.75rem; color: var(--bodytext); margin-top: 2px;">${p.kuisioner_count ?? 0} Kuesioner terhubung</div>
+                            </td>
+                            <td>${escapeHtml(p.tahun_akademik)} &bull; ${escapeHtml(semLabel)}</td>
+                            <td>${escapeHtml(formatDateOnly(p.tanggal_mulai))}</td>
+                            <td>${escapeHtml(formatDateOnly(p.tanggal_selesai))}</td>
+                            <td>${statusBadge}</td>
+                            <td>
+                                <select class="select-status" onchange="changePeriodeStatus(${p.id}, this.value)">
+                                    <option value="aktif" ${statusRaw === 'aktif' ? 'selected' : ''}>🟢 Aktif</option>
+                                    <option value="draft" ${statusRaw === 'draft' ? 'selected' : ''}>⚪ Draft</option>
+                                    <option value="selesai" ${statusRaw === 'selesai' ? 'selected' : ''}>🔵 Selesai</option>
+                                </select>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (err) {
+                console.error('Error loadPeriodeData:', err);
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #ef4444; padding: 2rem;">Gagal memuat daftar periode survei.</td></tr>';
+            }
+        }
+
+        async function handleSavePeriode(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btnSubmitPeriode');
+            btn.disabled = true;
+            btn.innerHTML = '<span>Menyimpan...</span>';
+
+            const payload = {
+                nama_periode: document.getElementById('periodeNama').value.trim(),
+                tahun_akademik: document.getElementById('periodeTahunAkademik').value.trim(),
+                semester: document.getElementById('periodeSemester').value,
+                tanggal_mulai: document.getElementById('periodeMulai').value,
+                tanggal_selesai: document.getElementById('periodeSelesai').value,
+                status: document.getElementById('periodeStatus').value,
+            };
+
+            try {
+                const res = await fetch('/api/gjm/periode', {
+                    method: 'POST',
+                    headers: getApiHeaders(true),
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+
+                if (res.ok) {
+                    showToast('Periode survei berhasil disimpan!');
+                    document.getElementById('formPeriodeSurvei').reset();
+                    document.getElementById('periodeTahunAkademik').value = '2025/2026';
+                    document.getElementById('periodeSemester').value = 'genap';
+                    document.getElementById('periodeStatus').value = 'aktif';
+                    loadPeriodeData();
+                } else {
+                    const errMsg = json.errors ? Object.values(json.errors).flat().join(' ') : (json.message || 'Gagal menyimpan periode.');
+                    showToast('Gagal: ' + errMsg);
+                }
+            } catch (err) {
+                showToast('Terjadi kesalahan jaringan saat menyimpan periode.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg> <span>Simpan Periode</span>';
+            }
+        }
+
+        async function changePeriodeStatus(id, newStatus) {
+            try {
+                const res = await fetch(`/api/gjm/periode/${id}`, {
+                    method: 'PUT',
+                    headers: getApiHeaders(true),
+                    body: JSON.stringify({ status: newStatus })
+                });
+
+                if (res.ok) {
+                    showToast(`Status periode berhasil diubah menjadi ${newStatus.toUpperCase()}.`);
+                    loadPeriodeData();
+                } else {
+                    showToast('Gagal memperbarui status periode.');
+                }
+            } catch (err) {
+                showToast('Terjadi kesalahan jaringan.');
+            }
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
             loadPertanyaanData();
             loadTindakLanjutGjm();
             loadDashboardGjm();
+            loadPeriodeData();
         });
     </script>
 </body>

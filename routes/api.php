@@ -37,6 +37,7 @@ Route::middleware('web')->group(function () {
         // Kelola Periode Survei
         Route::get('/periode', [GjmController::class, 'getPeriode']);
         Route::post('/periode', [GjmController::class, 'storePeriode']);
+        Route::put('/periode/{id}', [GjmController::class, 'updatePeriodeStatus']);
 
         // Kelola Kuesioner & Butir Pertanyaan
         Route::get('/kuisioner', [GjmController::class, 'getKuisioner']);

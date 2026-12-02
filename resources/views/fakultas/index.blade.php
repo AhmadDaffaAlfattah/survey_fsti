@@ -83,10 +83,16 @@
         <main class="content-wrapper" id="sectionOverview">
             
             <!-- Page Header -->
-            <div class="page-header">
+            <div class="page-header" style="flex-wrap: wrap; gap: 1rem;">
                 <div class="page-header-title">
                     <h2>Executive BI Dashboard — Mutu FSTI ITK</h2>
                     <p>Business Intelligence hasil survei kepuasan sivitas akademika FSTI untuk pengambilan keputusan strategis Dekanat.</p>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <label for="filterProdiFakultas" style="font-size: 0.82rem; font-weight: 700; color: var(--dark);">Filter Program Studi:</label>
+                    <select id="filterProdiFakultas" class="select-filter" onchange="loadDashboard()" style="min-width: 240px;">
+                        <option value="">Semua Program Studi (8 Prodi FSTI)</option>
+                    </select>
                 </div>
             </div>
 
@@ -156,7 +162,7 @@
                 <div class="chart-card">
                     <div class="card-header-title">
                         <span>Perbandingan Skor 8 Program Studi FSTI</span>
-                        <span class="pill-badge pill-secondary">8 Prodi FSTI</span>
+                        <span class="pill-badge pill-secondary" id="fakultasBarPillBadge">8 Prodi FSTI</span>
                     </div>
                     <div class="chart-canvas-box">
                         <canvas id="chartBarProdi"></canvas>
@@ -346,14 +352,35 @@
         }
 
         let allTindakLanjutFakultas = [];
+        let prodiFilterInitialized = false;
 
         async function loadDashboard() {
             try {
-                const res = await fetch('/api/fakultas/dashboard');
+                const prodiSelect = document.getElementById('filterProdiFakultas');
+                const selectedProdiId = prodiSelect ? prodiSelect.value : '';
+                const queryString = selectedProdiId ? `?program_studi_id=${encodeURIComponent(selectedProdiId)}` : '';
+
+                const res = await fetch(`/api/fakultas/dashboard${queryString}`, {
+                    headers: { 'Accept': 'application/json' }
+                });
                 const data = await res.json();
                 if (!data.data) return;
 
+                if (!prodiFilterInitialized && prodiSelect && Array.isArray(data.data.program_studi)) {
+                    const prevVal = prodiSelect.value;
+                    prodiSelect.innerHTML = '<option value="">Semua Program Studi (8 Prodi FSTI)</option>' +
+                        data.data.program_studi.map(p => `<option value="${p.id}">${escapeHtml(p.nama_prodi)}</option>`).join('');
+                    if (prevVal) prodiSelect.value = prevVal;
+                    prodiFilterInitialized = true;
+                }
+
                 const bi = data.data.ringkasan_bi;
+                const barBadge = document.getElementById('fakultasBarPillBadge');
+                if (barBadge) {
+                    barBadge.innerText = bi.filter_program_studi_nama
+                        ? `Filter: ${bi.filter_program_studi_nama}`
+                        : '8 Prodi FSTI';
+                }
                 document.getElementById('kpiSkor').innerHTML = `${bi.indeks_kepuasan} <span style="font-size: 0.95rem; color: #94a3b8; font-weight: 500;">/ 5.0</span>`;
                 document.getElementById('kpiKategori').innerText = bi.kategori_indeks;
                 document.getElementById('kpiResponden').innerText = bi.total_responden;

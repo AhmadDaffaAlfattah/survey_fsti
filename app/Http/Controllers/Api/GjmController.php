@@ -64,6 +64,23 @@ class GjmController extends Controller
         ], 201);
     }
 
+    public function updatePeriodeStatus(Request $request, int $id): JsonResponse
+    {
+        $periode = PeriodeSurvei::findOrFail($id);
+
+        $validated = $request->validate([
+            'status' => 'required|in:draft,aktif,selesai',
+        ]);
+
+        $periode->update($validated);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Status periode survei berhasil diperbarui',
+            'data' => $periode,
+        ]);
+    }
+
     // =========================================================================
     // 2. MANAJEMEN KUISIONER & PERTANYAAN
     // =========================================================================
@@ -358,10 +375,15 @@ class GjmController extends Controller
     {
         $periodeId = $request->query('periode_id');
         $kuisionerId = $request->query('kuisioner_id');
+        $rawProdiId = $request->query('program_studi_id');
+        $programStudiId = ($rawProdiId && $rawProdiId !== 'all' && is_numeric($rawProdiId))
+            ? (int) $rawProdiId
+            : null;
 
         $summary = $this->analyticsService->getDashboardSummary(
             $periodeId ? (int) $periodeId : null,
-            $kuisionerId ? (int) $kuisionerId : null
+            $kuisionerId ? (int) $kuisionerId : null,
+            $programStudiId
         );
 
         return response()->json([

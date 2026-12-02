@@ -28,15 +28,30 @@ class FakultasDashboardController extends Controller
     public function getDashboard(Request $request): JsonResponse
     {
         $periodeId = $request->query('periode_id');
+        $rawProdiId = $request->query('program_studi_id');
+        $programStudiId = ($rawProdiId && $rawProdiId !== 'all' && is_numeric($rawProdiId))
+            ? (int) $rawProdiId
+            : null;
 
-        // Jika periode tidak ditentukan, ambil periode aktif terbaru
-        if (!$periodeId) {
-            $periodeAktif = PeriodeSurvei::where('status', 'aktif')->latest()->first() 
+        // Jika periode tidak ditentukan, prioritaskan periode aktif yang memiliki data kuesioner/jawaban
+        if ($periodeId === 'all') {
+            $periodeId = null;
+        } elseif (!$periodeId) {
+            $periodeAktif = PeriodeSurvei::where('status', 'aktif')
+                ->whereHas('kuisioner.jawaban')
+                ->latest()
+                ->first()
+                ?? PeriodeSurvei::where('status', 'aktif')->whereHas('kuisioner')->latest()->first()
+                ?? PeriodeSurvei::where('status', 'aktif')->latest()->first()
                 ?? PeriodeSurvei::latest()->first();
             $periodeId = $periodeAktif ? $periodeAktif->id : null;
         }
 
-        $analytics = $this->analyticsService->getDashboardSummary($periodeId ? (int) $periodeId : null);
+        $analytics = $this->analyticsService->getDashboardSummary(
+            $periodeId ? (int) $periodeId : null,
+            null,
+            $programStudiId
+        );
 
         // Rekomendasi tindak lanjut aktif untuk periode ini
         $relations = ['kategoriIndikator', 'pembuat', 'periode'];
