@@ -89,8 +89,12 @@
                     <p>Business Intelligence hasil survei kepuasan sivitas akademika FSTI untuk pengambilan keputusan strategis Dekanat.</p>
                 </div>
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                    <label for="filterProdiFakultas" style="font-size: 0.82rem; font-weight: 700; color: var(--dark);">Filter Program Studi:</label>
-                    <select id="filterProdiFakultas" class="select-filter" onchange="loadDashboard()" style="min-width: 240px;">
+                    <label for="filterRoleFakultas" style="font-size: 0.82rem; font-weight: 700; color: var(--dark);">Peran Responden:</label>
+                    <select id="filterRoleFakultas" class="select-filter" onchange="loadDashboard()" style="min-width: 190px;">
+                        <option value="">Semua Responden (4 Peran)</option>
+                    </select>
+                    <label for="filterProdiFakultas" style="font-size: 0.82rem; font-weight: 700; color: var(--dark);">Program Studi:</label>
+                    <select id="filterProdiFakultas" class="select-filter" onchange="loadDashboard()" style="min-width: 220px;">
                         <option value="">Semua Program Studi (8 Prodi FSTI)</option>
                     </select>
                 </div>
@@ -353,12 +357,18 @@
 
         let allTindakLanjutFakultas = [];
         let prodiFilterInitialized = false;
+        let roleFilterInitialized = false;
 
         async function loadDashboard() {
             try {
                 const prodiSelect = document.getElementById('filterProdiFakultas');
+                const roleSelect = document.getElementById('filterRoleFakultas');
                 const selectedProdiId = prodiSelect ? prodiSelect.value : '';
-                const queryString = selectedProdiId ? `?program_studi_id=${encodeURIComponent(selectedProdiId)}` : '';
+                const selectedRoleId = roleSelect ? roleSelect.value : '';
+                const params = new URLSearchParams();
+                if (selectedProdiId) params.set('program_studi_id', selectedProdiId);
+                if (selectedRoleId) params.set('role_id', selectedRoleId);
+                const queryString = params.toString() ? `?${params.toString()}` : '';
 
                 const res = await fetch(`/api/fakultas/dashboard${queryString}`, {
                     headers: { 'Accept': 'application/json' }
@@ -374,12 +384,21 @@
                     prodiFilterInitialized = true;
                 }
 
+                if (!roleFilterInitialized && roleSelect && Array.isArray(data.data.roles_responden)) {
+                    const prevRole = roleSelect.value;
+                    roleSelect.innerHTML = '<option value="">Semua Responden (4 Peran)</option>' +
+                        data.data.roles_responden.map(r => `<option value="${r.id}">${escapeHtml(r.nama_role)}</option>`).join('');
+                    if (prevRole) roleSelect.value = prevRole;
+                    roleFilterInitialized = true;
+                }
+
                 const bi = data.data.ringkasan_bi;
                 const barBadge = document.getElementById('fakultasBarPillBadge');
                 if (barBadge) {
-                    barBadge.innerText = bi.filter_program_studi_nama
-                        ? `Filter: ${bi.filter_program_studi_nama}`
-                        : '8 Prodi FSTI';
+                    const parts = [];
+                    if (bi.filter_program_studi_nama) parts.push(bi.filter_program_studi_nama);
+                    if (bi.filter_role_nama) parts.push(bi.filter_role_nama);
+                    barBadge.innerText = parts.length > 0 ? `Filter: ${parts.join(' • ')}` : '8 Prodi FSTI';
                 }
                 document.getElementById('kpiSkor').innerHTML = `${bi.indeks_kepuasan} <span style="font-size: 0.95rem; color: #94a3b8; font-weight: 500;">/ 5.0</span>`;
                 document.getElementById('kpiKategori').innerText = bi.kategori_indeks;

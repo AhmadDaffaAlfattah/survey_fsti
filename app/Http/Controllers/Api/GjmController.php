@@ -8,6 +8,7 @@ use App\Models\Kuisioner;
 use App\Models\PeriodeSurvei;
 use App\Models\Pertanyaan;
 use App\Models\ProgramStudi;
+use App\Models\Role;
 use App\Models\TindakLanjut;
 use App\Services\StatisticalService;
 use App\Services\SurveyAnalyticsService;
@@ -127,16 +128,17 @@ class GjmController extends Controller
     public function getPertanyaan(Request $request): JsonResponse
     {
         $kuisionerId = $request->query('kuisioner_id');
-        $query = Pertanyaan::with(['kategoriIndikator', 'kuisioner']);
+        $query = Pertanyaan::with(['kategoriIndikator', 'kuisioner.role']);
 
         if ($kuisionerId) {
             $query->where('kuisioner_id', $kuisionerId);
         }
 
-        $pertanyaan = $query->orderBy('urutan', 'asc')->orderBy('id', 'asc')->get();
+        $pertanyaan = $query->orderBy('kuisioner_id', 'asc')->orderBy('urutan', 'asc')->orderBy('id', 'asc')->get();
         $kategori = KategoriIndikator::all();
-        $kuisionerList = Kuisioner::latest()->get();
+        $kuisionerList = Kuisioner::with('role')->orderBy('id')->get();
         $programStudi = ProgramStudi::orderBy('id')->get();
+        $rolesResponden = Role::whereIn('kode_role', ['mahasiswa', 'dosen', 'tendik', 'mitra'])->orderBy('id')->get();
 
         return response()->json([
             'status' => 'success',
@@ -145,15 +147,17 @@ class GjmController extends Controller
                 'kategori' => $kategori,
                 'kuisioner' => $kuisionerList,
                 'program_studi' => $programStudi,
+                'roles' => $rolesResponden,
             ],
         ]);
     }
 
     public function storePertanyaan(Request $request, ?int $kuisionerId = null): JsonResponse
     {
-        $targetKuisionerId = $kuisionerId ?? $request->input('kuisioner_id') ?? Kuisioner::value('id') ?? 1;
-
         $validated = $request->validate([
+            'kuisioner_id' => 'nullable|integer|exists:kuisioner,id',
+            'kuisioner_ids' => 'nullable|array|min:1',
+            'kuisioner_ids.*' => 'integer|exists:kuisioner,id',
             'kategori_indikator_id' => 'required|integer|exists:kategori_indikator,id',
             'teks_pertanyaan' => 'required|string',
             'tipe_jawaban' => 'required|in:skala_likert_4,skala_likert_5,teks_esai,pilihan_ganda',
@@ -161,31 +165,55 @@ class GjmController extends Controller
             'wajib_diisi' => 'boolean',
         ]);
 
-        $pertanyaan = DB::transaction(function () use ($validated, $targetKuisionerId) {
-            $validated['kuisioner_id'] = $targetKuisionerId;
-            $requestedUrutan = $validated['urutan'] ?? null;
-            $lastUrutan = Pertanyaan::where('kuisioner_id', $targetKuisionerId)->max('urutan') ?? 0;
-            $validated['urutan'] = $lastUrutan + 1;
+        $targetKuisionerIds = [];
+        if ($kuisionerId) {
+            $targetKuisionerIds = [$kuisionerId];
+        } elseif (!empty($validated['kuisioner_ids'])) {
+            $targetKuisionerIds = array_values(array_unique(array_map('intval', $validated['kuisioner_ids'])));
+        } else {
+            $fallbackId = (int) ($validated['kuisioner_id'] ?? Kuisioner::value('id') ?? 1);
+            $targetKuisionerIds = [$fallbackId];
+        }
 
-            $created = Pertanyaan::create($validated);
+        $baseData = [
+            'kategori_indikator_id' => $validated['kategori_indikator_id'],
+            'teks_pertanyaan' => $validated['teks_pertanyaan'],
+            'tipe_jawaban' => $validated['tipe_jawaban'],
+            'wajib_diisi' => $validated['wajib_diisi'] ?? true,
+        ];
+        $requestedUrutan = $validated['urutan'] ?? null;
 
-            if ($requestedUrutan !== null) {
-                $this->movePertanyaanToUrutan($created, (int) $requestedUrutan);
-                $created->refresh();
-            } else {
-                $this->normalizeUrutanKuisioner((int) $targetKuisionerId);
-                $created->refresh();
+        $createdItems = DB::transaction(function () use ($targetKuisionerIds, $baseData, $requestedUrutan) {
+            $results = [];
+            foreach ($targetKuisionerIds as $kId) {
+                $rowData = $baseData;
+                $rowData['kuisioner_id'] = $kId;
+                $lastUrutan = Pertanyaan::where('kuisioner_id', $kId)->max('urutan') ?? 0;
+                $rowData['urutan'] = $lastUrutan + 1;
+
+                $created = Pertanyaan::create($rowData);
+
+                if ($requestedUrutan !== null && count($targetKuisionerIds) === 1) {
+                    $this->movePertanyaanToUrutan($created, (int) $requestedUrutan);
+                    $created->refresh();
+                } else {
+                    $this->normalizeUrutanKuisioner((int) $kId);
+                    $created->refresh();
+                }
+
+                $created->load(['kategoriIndikator', 'kuisioner.role']);
+                $results[] = $created;
             }
-
-            return $created;
+            return $results;
         });
-
-        $pertanyaan->load(['kategoriIndikator', 'kuisioner']);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Butir pertanyaan berhasil ditambahkan',
-            'data' => $pertanyaan,
+            'message' => count($createdItems) > 1
+                ? 'Butir pertanyaan berhasil ditambahkan untuk ' . count($createdItems) . ' peran responden'
+                : 'Butir pertanyaan berhasil ditambahkan',
+            'data' => $createdItems[0],
+            'items' => $createdItems,
         ], 201);
     }
 
@@ -194,6 +222,7 @@ class GjmController extends Controller
         $pertanyaan = Pertanyaan::findOrFail($id);
 
         $validated = $request->validate([
+            'kuisioner_id' => 'sometimes|integer|exists:kuisioner,id',
             'kategori_indikator_id' => 'sometimes|integer|exists:kategori_indikator,id',
             'teks_pertanyaan' => 'sometimes|string',
             'tipe_jawaban' => 'sometimes|in:skala_likert_4,skala_likert_5,teks_esai,pilihan_ganda',
@@ -202,6 +231,7 @@ class GjmController extends Controller
         ]);
 
         DB::transaction(function () use ($pertanyaan, $validated) {
+            $oldKuisionerId = (int) $pertanyaan->kuisioner_id;
             $newUrutan = $validated['urutan'] ?? null;
             unset($validated['urutan']);
 
@@ -209,8 +239,15 @@ class GjmController extends Controller
                 $pertanyaan->update($validated);
             }
 
+            if ((int) $pertanyaan->kuisioner_id !== $oldKuisionerId) {
+                $this->normalizeUrutanKuisioner($oldKuisionerId);
+            }
+
             if ($newUrutan !== null) {
                 $this->movePertanyaanToUrutan($pertanyaan, (int) $newUrutan);
+                $pertanyaan->refresh();
+            } else {
+                $this->normalizeUrutanKuisioner((int) $pertanyaan->kuisioner_id);
                 $pertanyaan->refresh();
             }
         });
@@ -379,11 +416,16 @@ class GjmController extends Controller
         $programStudiId = ($rawProdiId && $rawProdiId !== 'all' && is_numeric($rawProdiId))
             ? (int) $rawProdiId
             : null;
+        $rawRoleId = $request->query('role_id');
+        $roleId = ($rawRoleId && $rawRoleId !== 'all' && is_numeric($rawRoleId))
+            ? (int) $rawRoleId
+            : null;
 
         $summary = $this->analyticsService->getDashboardSummary(
             $periodeId ? (int) $periodeId : null,
             $kuisionerId ? (int) $kuisionerId : null,
-            $programStudiId
+            $programStudiId,
+            $roleId
         );
 
         return response()->json([

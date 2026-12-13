@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\KategoriIndikator;
 use App\Models\Kuisioner;
 use App\Models\PeriodeSurvei;
+use App\Models\Pertanyaan;
 use App\Models\ProgramStudi;
 use App\Models\Role;
 use App\Models\User;
@@ -22,7 +23,7 @@ class MasterDataSeeder extends Seeder
             ['id' => 3, 'kode_role' => 'mahasiswa', 'nama_role' => 'Mahasiswa FSTI', 'perlu_login' => true],
             ['id' => 4, 'kode_role' => 'tendik', 'nama_role' => 'Tenaga Kependidikan', 'perlu_login' => true],
             ['id' => 5, 'kode_role' => 'dosen', 'nama_role' => 'Dosen FSTI', 'perlu_login' => true],
-            ['id' => 6, 'kode_role' => 'mitra', 'nama_role' => 'Mitra Kerja Sama / Pengguna Lulusan', 'perlu_login' => false],
+            ['id' => 6, 'kode_role' => 'mitra', 'nama_role' => 'Mitra Kerja Sama / Pengguna Lulusan', 'perlu_login' => true],
         ];
 
         foreach ($roles as $r) {
@@ -193,36 +194,169 @@ class MasterDataSeeder extends Seeder
             User::updateOrCreate(['nomor_induk' => $u['nomor_induk']], $u);
         }
 
-        // 5. Wadah Periode Survei & Kuesioner Aktif (tanpa data dummy jawaban/pertanyaan/tindak lanjut)
+        // G. Akun Tenaga Kependidikan (Tendik) & Mitra Kerja Sama / Pengguna Lulusan
+        $extraRespondenUsers = [
+            [
+                'role_id' => 4, // Tendik
+                'program_studi_id' => null,
+                'nomor_induk' => 'tendik_fsti',
+                'nama_lengkap' => 'Tenaga Kependidikan FSTI ITK',
+                'email' => 'tendik.fsti@itk.ac.id',
+                'password_hash' => Hash::make('tendik_fsti'),
+                'angkatan' => null,
+                'status_aktif' => true,
+            ],
+            [
+                'role_id' => 4, // Tendik (NIP)
+                'program_studi_id' => null,
+                'nomor_induk' => '198805122018032001',
+                'nama_lengkap' => 'Rina Kartika, S.E.',
+                'email' => 'rina.kartika@staff.itk.ac.id',
+                'password_hash' => Hash::make('198805122018032001'),
+                'angkatan' => null,
+                'status_aktif' => true,
+            ],
+            [
+                'role_id' => 6, // Mitra
+                'program_studi_id' => null,
+                'nomor_induk' => 'mitra_fsti',
+                'nama_lengkap' => 'PT Teknologi Borneo Nusantara (Mitra FSTI)',
+                'email' => 'mitra.fsti@itk.ac.id',
+                'password_hash' => Hash::make('mitra_fsti'),
+                'angkatan' => null,
+                'status_aktif' => true,
+            ],
+            [
+                'role_id' => 6, // Mitra 2
+                'program_studi_id' => null,
+                'nomor_induk' => 'MITRA001',
+                'nama_lengkap' => 'Diskominfo Balikpapan (Mitra Pengguna Lulusan)',
+                'email' => 'mitra001@partner.id',
+                'password_hash' => Hash::make('MITRA001'),
+                'angkatan' => null,
+                'status_aktif' => true,
+            ],
+        ];
+
+        foreach ($extraRespondenUsers as $eu) {
+            User::updateOrCreate(['nomor_induk' => $eu['nomor_induk']], $eu);
+        }
+
+        // 5. Wadah Periode Survei & Kuesioner Aktif per Role Responden (Mahasiswa, Dosen, Tendik, Mitra)
         $gjmUser = User::where('nomor_induk', 'gjm_fsti')->first() ?? User::first();
         $roleMhs = Role::where('kode_role', 'mahasiswa')->first();
+        $roleDosen = Role::where('kode_role', 'dosen')->first();
+        $roleTendik = Role::where('kode_role', 'tendik')->first();
+        $roleMitra = Role::where('kode_role', 'mitra')->first();
 
         if ($gjmUser && $roleMhs) {
-            $periode = PeriodeSurvei::firstOrCreate(
-                ['id' => 1],
-                [
-                    'dibuat_oleh' => $gjmUser->id,
-                    'nama_periode' => 'Survei Kepuasan FSTI Periode Aktif',
-                    'tahun_akademik' => '2026/2027',
-                    'semester' => 'ganjil',
-                    'tanggal_mulai' => now()->toDateString(),
-                    'tanggal_selesai' => now()->addMonths(3)->toDateString(),
-                    'status' => 'aktif',
-                ]
-            );
+            $periode = PeriodeSurvei::where('status', 'aktif')->whereHas('kuisioner')->orderBy('id')->first()
+                ?? PeriodeSurvei::firstOrCreate(
+                    ['id' => 1],
+                    [
+                        'dibuat_oleh' => $gjmUser->id,
+                        'nama_periode' => 'Survei Kepuasan FSTI Periode Aktif',
+                        'tahun_akademik' => '2026/2027',
+                        'semester' => 'ganjil',
+                        'tanggal_mulai' => now()->toDateString(),
+                        'tanggal_selesai' => now()->addMonths(3)->toDateString(),
+                        'status' => 'aktif',
+                    ]
+                );
 
+            // 5a. Kuesioner Mahasiswa (ID 1 dipertahankan untuk kompatibilitas data eksisting)
             Kuisioner::firstOrCreate(
                 ['id' => 1],
                 [
                     'periode_survei_id' => $periode->id,
                     'role_id' => $roleMhs->id,
                     'dibuat_oleh' => $gjmUser->id,
-                    'judul' => 'Kuesioner Kepuasan Layanan & Sarpras FSTI ITK',
-                    'deskripsi' => 'Instrumen survei evaluasi mutu layanan akademik dan sarana prasarana FSTI ITK.',
+                    'judul' => 'Kuesioner Kepuasan Layanan & Sarpras Mahasiswa FSTI ITK',
+                    'deskripsi' => 'Instrumen survei evaluasi mutu layanan akademik dan sarana prasarana bagi Mahasiswa FSTI ITK.',
                     'slug' => 'survei-kepuasan-fsti-itk',
                     'status' => 'publikasi',
                 ]
             );
+
+            // 5b. Kuesioner Dosen, Tendik, & Mitra dengan butir pertanyaan spesifik per role
+            $roleConfigs = [
+                [
+                    'role' => $roleDosen,
+                    'slug' => 'survei-kepuasan-dosen-fsti-itk',
+                    'judul' => 'Kuesioner Kepuasan Layanan & Dukungan Tridharma Dosen FSTI ITK',
+                    'deskripsi' => 'Instrumen evaluasi dukungan pengajaran, laboratorium riset, layanan kepegawaian, dan tata kelola bagi Dosen FSTI ITK.',
+                    'questions' => [
+                        ['kat' => 1, 'tipe' => 'skala_likert_5', 'teks' => 'Ruang kerja dosen, fasilitas laboratorium riset, dan perangkat pembelajaran di FSTI ITK memadai serta nyaman digunakan.'],
+                        ['kat' => 2, 'tipe' => 'skala_likert_5', 'teks' => 'Layanan administrasi akademik, penjadwalan perkuliahan, dan dukungan pelaksanaan Tridharma berjalan konsisten sesuai jadwal.'],
+                        ['kat' => 3, 'tipe' => 'skala_likert_5', 'teks' => 'Tenaga administrasi dan pimpinan fakultas sigap merespons kebutuhan pengajaran, penelitian, dan pengabdian kepada masyarakat.'],
+                        ['kat' => 4, 'tipe' => 'skala_likert_5', 'teks' => 'Kebijakan beban kerja dosen (BKD), insentif publikasi, serta regulasi akademik FSTI disampaikan secara jelas dan transparan.'],
+                        ['kat' => 5, 'tipe' => 'skala_likert_5', 'teks' => 'Pimpinan fakultas memberikan perhatian dan dukungan nyata terhadap pengembangan karier akademik serta kesejahteraan dosen.'],
+                        ['kat' => 5, 'tipe' => 'teks_esai', 'teks' => 'Tuliskan saran, kendala pelaksanaan Tridharma, atau harapan Anda terhadap dukungan layanan dosen di FSTI ITK.'],
+                    ],
+                ],
+                [
+                    'role' => $roleTendik,
+                    'slug' => 'survei-kepuasan-tendik-fsti-itk',
+                    'judul' => 'Kuesioner Kepuasan Lingkungan Kerja & Layanan Tenaga Kependidikan (Tendik) FSTI ITK',
+                    'deskripsi' => 'Instrumen evaluasi sarana kerja, kejelasan SOP, beban kerja, dan pengembangan kompetensi bagi Tenaga Kependidikan FSTI ITK.',
+                    'questions' => [
+                        ['kat' => 1, 'tipe' => 'skala_likert_5', 'teks' => 'Ruang kerja staf, perangkat komputer, jaringan internet, dan perlengkapan layanan administrasi FSTI tersedia dengan baik.'],
+                        ['kat' => 2, 'tipe' => 'skala_likert_5', 'teks' => 'Prosedur operasional standar (SOP) dan sistem informasi layanan administrasi FSTI membantu pekerjaan tendik secara efektif.'],
+                        ['kat' => 3, 'tipe' => 'skala_likert_5', 'teks' => 'Koordinasi lintas unit dan penyelesaian kendala teknis operasional di lingkungan FSTI berjalan cepat dan lancar.'],
+                        ['kat' => 4, 'tipe' => 'skala_likert_5', 'teks' => 'Kejelasan uraian tugas (jobdesk), pembagian beban kerja, serta jaminan hak kepegawaian tendik diterapkan secara adil.'],
+                        ['kat' => 5, 'tipe' => 'skala_likert_5', 'teks' => 'Pimpinan fakultas memperhatikan kesejahteraan, komunikasi kerja, dan peluang pelatihan/peningkatan kompetensi tendik.'],
+                        ['kat' => 5, 'tipe' => 'teks_esai', 'teks' => 'Tuliskan saran perbaikan fasilitas kerja, alur SOP, atau peningkatan layanan kepegawaian tendik di FSTI ITK.'],
+                    ],
+                ],
+                [
+                    'role' => $roleMitra,
+                    'slug' => 'survei-kepuasan-mitra-fsti-itk',
+                    'judul' => 'Kuesioner Kepuasan Mitra Kerja Sama & Pengguna Lulusan FSTI ITK',
+                    'deskripsi' => 'Instrumen evaluasi mutu pelaksanaan kerja sama (MoU/PKS), program magang, kompetensi lulusan, dan layanan kemitraan FSTI ITK.',
+                    'questions' => [
+                        ['kat' => 1, 'tipe' => 'skala_likert_5', 'teks' => 'Fasilitas dan media komunikasi pendukung pelaksanaan kerja sama, magang mahasiswa, maupun rekrutmen lulusan FSTI ITK memadai.'],
+                        ['kat' => 2, 'tipe' => 'skala_likert_5', 'teks' => 'Pelaksanaan program kerja sama, kegiatan magang/MBKM, dan kinerja lulusan FSTI ITK sesuai dengan komitmen yang disepakati.'],
+                        ['kat' => 3, 'tipe' => 'skala_likert_5', 'teks' => 'Tim penghubung kerja sama FSTI ITK cepat tanggap dalam merespons komunikasi, korespondensi, dan kebutuhan instansi mitra.'],
+                        ['kat' => 4, 'tipe' => 'skala_likert_5', 'teks' => 'Lulusan dan tim FSTI ITK menunjukkan integritas, etika kerja, serta kompetensi keilmuan dan teknologi yang dapat diandalkan.'],
+                        ['kat' => 5, 'tipe' => 'skala_likert_5', 'teks' => 'FSTI ITK terbuka menerima masukan mitra untuk penyelarasan kurikulum dan keberlanjutan kemitraan yang saling menguntungkan.'],
+                        ['kat' => 5, 'tipe' => 'teks_esai', 'teks' => 'Tuliskan masukan mengenai kompetensi lulusan yang dibutuhkan industri atau rekomendasi penguatan kerja sama dengan FSTI ITK.'],
+                    ],
+                ],
+            ];
+
+            foreach ($roleConfigs as $cfg) {
+                if (!$cfg['role']) {
+                    continue;
+                }
+
+                $kuisioner = Kuisioner::firstOrCreate(
+                    [
+                        'periode_survei_id' => $periode->id,
+                        'role_id' => $cfg['role']->id,
+                    ],
+                    [
+                        'dibuat_oleh' => $gjmUser->id,
+                        'judul' => $cfg['judul'],
+                        'deskripsi' => $cfg['deskripsi'],
+                        'slug' => $cfg['slug'],
+                        'status' => 'publikasi',
+                    ]
+                );
+
+                // Isi butir pertanyaan default hanya jika kuesioner role tersebut masih kosong
+                if ($kuisioner->pertanyaan()->count() === 0) {
+                    foreach ($cfg['questions'] as $idx => $qData) {
+                        Pertanyaan::create([
+                            'kuisioner_id' => $kuisioner->id,
+                            'kategori_indikator_id' => $qData['kat'],
+                            'teks_pertanyaan' => $qData['teks'],
+                            'tipe_jawaban' => $qData['tipe'],
+                            'urutan' => $idx + 1,
+                            'wajib_diisi' => $qData['tipe'] !== 'teks_esai',
+                        ]);
+                    }
+                }
+            }
         }
     }
 }

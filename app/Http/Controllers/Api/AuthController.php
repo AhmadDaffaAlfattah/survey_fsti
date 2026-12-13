@@ -84,14 +84,61 @@ class AuthController extends Controller
             }
         }
 
+        // 4. Fallback cerdas untuk Mitra & Tendik jika belum ter-seed
+        if (!$user && in_array(strtolower($identifier), ['mitra_fsti', 'mitra', 'mitra.fsti@itk.ac.id'])) {
+            $user = User::with(['role', 'programStudi'])
+                ->whereHas('role', fn ($q) => $q->where('kode_role', 'mitra'))
+                ->first();
+
+            if (!$user) {
+                $roleMitra = Role::firstOrCreate(
+                    ['kode_role' => 'mitra'],
+                    ['nama_role' => 'Mitra Kerja Sama / Pengguna Lulusan', 'perlu_login' => true]
+                );
+
+                $user = User::create([
+                    'role_id' => $roleMitra->id,
+                    'nomor_induk' => 'mitra_fsti',
+                    'nama_lengkap' => 'PT Teknologi Borneo Nusantara (Mitra FSTI)',
+                    'email' => 'mitra.fsti@itk.ac.id',
+                    'password_hash' => Hash::make('mitra_fsti'),
+                    'status_aktif' => true,
+                ]);
+                $user->load(['role', 'programStudi']);
+            }
+        }
+
+        if (!$user && in_array(strtolower($identifier), ['tendik_fsti', 'tendik', 'tendik.fsti@itk.ac.id'])) {
+            $user = User::with(['role', 'programStudi'])
+                ->whereHas('role', fn ($q) => $q->where('kode_role', 'tendik'))
+                ->first();
+
+            if (!$user) {
+                $roleTendik = Role::firstOrCreate(
+                    ['kode_role' => 'tendik'],
+                    ['nama_role' => 'Tenaga Kependidikan', 'perlu_login' => true]
+                );
+
+                $user = User::create([
+                    'role_id' => $roleTendik->id,
+                    'nomor_induk' => 'tendik_fsti',
+                    'nama_lengkap' => 'Tenaga Kependidikan FSTI ITK',
+                    'email' => 'tendik.fsti@itk.ac.id',
+                    'password_hash' => Hash::make('tendik_fsti'),
+                    'status_aktif' => true,
+                ]);
+                $user->load(['role', 'programStudi']);
+            }
+        }
+
         if (!$user) {
             if ($request->wantsJson()) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'NIM / NIP atau identitas pengguna tidak terdaftar di sistem FSTI.',
+                    'message' => 'NIM / NIP / ID Mitra atau identitas pengguna tidak terdaftar di sistem FSTI.',
                 ], 404);
             }
-            return back()->withErrors(['identifier' => 'NIM / NIP atau identitas pengguna tidak ditemukan.'])->withInput();
+            return back()->withErrors(['identifier' => 'NIM / NIP / ID Mitra atau identitas pengguna tidak ditemukan.'])->withInput();
         }
 
         if (!$user->status_aktif) {
@@ -104,11 +151,11 @@ class AuthController extends Controller
 
         // Validasi Password Fleksibel & Ramah Pengguna
         $roleCode = $user->role ? $user->role->kode_role : 'mahasiswa';
-        $isMahasiswaOrDosen = in_array($roleCode, ['mahasiswa', 'dosen', 'tendik']);
+        $isResponden = in_array($roleCode, ['mahasiswa', 'dosen', 'tendik', 'mitra']);
         $passwordMatches = false;
 
-        if ($isMahasiswaOrDosen && ($password === $user->nomor_induk)) {
-            // Mahasiswa / Dosen: Password = NIM / NIP
+        if ($isResponden && ($password === $user->nomor_induk)) {
+            // Responden (Mahasiswa / Dosen / Tendik / Mitra): Password default = NIM / NIP / ID Mitra
             $passwordMatches = true;
         } elseif (Hash::check($password, $user->password_hash)) {
             $passwordMatches = true;
@@ -121,8 +168,8 @@ class AuthController extends Controller
         }
 
         if (!$passwordMatches) {
-            $msg = $isMahasiswaOrDosen 
-                ? 'Password salah. Untuk mahasiswa dan dosen, gunakan NIM atau NIP Anda sebagai password.'
+            $msg = $isResponden
+                ? 'Password salah. Gunakan NIM / NIP / ID Mitra Anda sebagai password.'
                 : 'Password salah. Periksa kembali password akun pengelola Anda.';
             
             if ($request->wantsJson()) {

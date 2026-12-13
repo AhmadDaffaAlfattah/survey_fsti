@@ -110,7 +110,10 @@
                         <p>Executive Dashboard monitoring capaian indeks kepuasan, analisis dimensi ServQual, dan rekapitulasi data responden.</p>
                     </div>
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <select id="filterProdiGjm" class="select-filter" onchange="loadDashboardGjm()" style="min-width: 230px;">
+                        <select id="filterRoleGjm" class="select-filter" onchange="loadDashboardGjm()" style="min-width: 190px;">
+                            <option value="">Semua Responden (4 Peran)</option>
+                        </select>
+                        <select id="filterProdiGjm" class="select-filter" onchange="loadDashboardGjm()" style="min-width: 220px;">
                             <option value="">Semua Program Studi (8 Prodi FSTI)</option>
                         </select>
                         <a href="/api/laporan/download-report" target="_blank" class="btn-primary-action" style="background: #0284c7; text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
@@ -216,7 +219,7 @@
                 <div class="page-header">
                     <div class="page-header-title">
                         <h2>Kelola Butir Pertanyaan</h2>
-                        <p>Atur struktur instrumen butir pertanyaan survei kepuasan mahasiswa & dosen FSTI.</p>
+                        <p>Atur struktur instrumen butir pertanyaan per peran responden (Mahasiswa, Dosen, Tendik, &amp; Mitra FSTI).</p>
                     </div>
                     <button type="button" class="btn-primary-action" onclick="openAddModal()">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
@@ -281,6 +284,9 @@
                             <input type="text" id="inputSearch" placeholder="Cari isi pertanyaan..." oninput="handleSearchPertanyaan()">
                         </div>
                         <div class="filter-controls">
+                            <select id="filterKuisionerRole" class="select-filter" onchange="handleFilterChange()" style="min-width: 220px;">
+                                <option value="all">Semua Role Responden</option>
+                            </select>
                             <select id="filterKategori" class="select-filter" onchange="handleFilterChange()">
                                 <option value="all">Semua Dimensi Mutu</option>
                             </select>
@@ -514,6 +520,7 @@
                                     <th style="width: 70px;">No.</th>
                                     <th>Butir Pertanyaan Likert</th>
                                     <th>Dimensi Mutu</th>
+                                    <th>&Sigma; Skor (X)</th>
                                     <th>r_hitung</th>
                                     <th>r_tabel (5%)</th>
                                     <th>Perbandingan</th>
@@ -521,7 +528,7 @@
                                 </tr>
                             </thead>
                             <tbody id="statValiditasTbody">
-                                <tr><td colspan="7" style="text-align: center; color: #94a3b8; padding: 2rem;">Memuat hasil uji validitas butir...</td></tr>
+                                <tr><td colspan="8" style="text-align: center; color: #94a3b8; padding: 2rem;">Memuat hasil uji validitas butir...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -637,6 +644,18 @@
             <form id="formPertanyaan" onsubmit="handleSavePertanyaan(event)">
                 <input type="hidden" id="editPertanyaanId">
                 <div class="modal-body">
+                    <div id="targetAddKuisionerGroup" style="margin-bottom: 1rem;">
+                        <label class="form-label">Target Responden (Berlaku untuk Role): <span style="color: red;">*</span></label>
+                        <div id="targetKuisionerCheckboxes" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 12px; background: var(--bg-body); border: 1px solid var(--border); border-radius: var(--radius-sm);">
+                            <span style="font-size: 0.8rem; color: #94a3b8;">Memuat daftar role...</span>
+                        </div>
+                    </div>
+
+                    <div id="targetEditKuisionerGroup" style="margin-bottom: 1rem; display: none;">
+                        <label class="form-label">Kuesioner Target Responden (Role):</label>
+                        <select id="inputEditKuisioner" class="form-select"></select>
+                    </div>
+
                     <div style="margin-bottom: 1rem;">
                         <label class="form-label">Teks Pertanyaan Survei:</label>
                         <textarea id="inputTeks" class="form-textarea" rows="3" placeholder="Masukkan butir pertanyaan kuesioner..." required></textarea>
@@ -740,6 +759,7 @@
         let allKuisioner = [];
         let allProdi = [];
         let allTindakLanjutGjm = [];
+        let currentFilterKuisioner = 'all';
         let currentFilterKategori = 'all';
         let currentFilterTipe = 'all';
         let searchQuery = '';
@@ -784,6 +804,7 @@
         let gjmRadarChart = null;
         let gjmBarChart = null;
         let gjmProdiFilterInitialized = false;
+        let gjmRoleFilterInitialized = false;
 
         function switchSection(sectionId) {
             const secL = document.getElementById('sectionLaporan');
@@ -834,8 +855,13 @@
         async function loadDashboardGjm() {
             try {
                 const prodiSelect = document.getElementById('filterProdiGjm');
+                const roleSelect = document.getElementById('filterRoleGjm');
                 const selectedProdiId = prodiSelect ? prodiSelect.value : '';
-                const queryString = selectedProdiId ? `?program_studi_id=${encodeURIComponent(selectedProdiId)}` : '';
+                const selectedRoleId = roleSelect ? roleSelect.value : '';
+                const params = new URLSearchParams();
+                if (selectedProdiId) params.set('program_studi_id', selectedProdiId);
+                if (selectedRoleId) params.set('role_id', selectedRoleId);
+                const queryString = params.toString() ? `?${params.toString()}` : '';
 
                 const res = await fetch(`/api/fakultas/dashboard${queryString}`, {
                     headers: { 'Accept': 'application/json' }
@@ -851,12 +877,21 @@
                     gjmProdiFilterInitialized = true;
                 }
 
+                if (!gjmRoleFilterInitialized && roleSelect && Array.isArray(data.data.roles_responden)) {
+                    const prevRole = roleSelect.value;
+                    roleSelect.innerHTML = '<option value="">Semua Responden (4 Peran)</option>' +
+                        data.data.roles_responden.map(r => `<option value="${r.id}">${escapeHtml(r.nama_role)}</option>`).join('');
+                    if (prevRole) roleSelect.value = prevRole;
+                    gjmRoleFilterInitialized = true;
+                }
+
                 const bi = data.data.ringkasan_bi;
                 const barBadge = document.getElementById('gjmBarPillBadge');
                 if (barBadge) {
-                    barBadge.innerText = bi.filter_program_studi_nama
-                        ? `Filter: ${bi.filter_program_studi_nama}`
-                        : '8 Prodi FSTI';
+                    const parts = [];
+                    if (bi.filter_program_studi_nama) parts.push(bi.filter_program_studi_nama);
+                    if (bi.filter_role_nama) parts.push(bi.filter_role_nama);
+                    barBadge.innerText = parts.length > 0 ? `Filter: ${parts.join(' • ')}` : '8 Prodi FSTI';
                 }
                 document.getElementById('gjmKpiSkor').innerHTML = `${bi.indeks_kepuasan} <span style="font-size: 0.95rem; color: #94a3b8; font-weight: 500;">/ 5.0</span>`;
                 document.getElementById('gjmKpiKategori').innerText = bi.kategori_indeks;
@@ -985,7 +1020,7 @@
                     boxSaran.innerHTML = listSaran.map(s => `
                         <div style="padding: 12px 14px; background: var(--bg-body); border-radius: 8px; margin-bottom: 8px; border-left: 3px solid var(--primary);">
                             <p style="font-size: 0.88rem; color: var(--dark); font-style: italic;">"${escapeHtml(s.teks_jawaban || s.saran || '')}"</p>
-                            <span style="font-size: 0.75rem; color: var(--bodytext); font-weight: 600;">Prodi: ${escapeHtml(s.nama_prodi || 'FSTI ITK')}${s.waktu_submit ? ' • ' + escapeHtml(s.waktu_submit) : ''}</span>
+                            <span style="font-size: 0.75rem; color: var(--bodytext); font-weight: 600;">${escapeHtml(s.nama_role || 'Responden')} • Prodi: ${escapeHtml(s.nama_prodi || 'FSTI ITK')}${s.waktu_submit ? ' • ' + escapeHtml(s.waktu_submit) : ''}</span>
                         </div>
                     `).join('');
                 } else {
@@ -1080,12 +1115,34 @@
                 recProdi.innerHTML = prodiHtml;
             }
 
+            const filterKuisioner = document.getElementById('filterKuisionerRole');
+            if (filterKuisioner && allKuisioner.length > 0) {
+                const prevK = currentFilterKuisioner || filterKuisioner.value || 'all';
+                filterKuisioner.innerHTML = '<option value="all">Semua Role Responden</option>' +
+                    allKuisioner.map(k => {
+                        const roleName = k.role ? k.role.nama_role : ('Kuesioner #' + k.id);
+                        return `<option value="${k.id}">Role: ${escapeHtml(roleName)}</option>`;
+                    }).join('');
+                if ([...filterKuisioner.options].some(o => o.value === String(prevK))) {
+                    filterKuisioner.value = String(prevK);
+                }
+            }
+
+            const editKuisionerSel = document.getElementById('inputEditKuisioner');
+            if (editKuisionerSel && allKuisioner.length > 0) {
+                editKuisionerSel.innerHTML = allKuisioner.map(k => {
+                    const roleName = k.role ? k.role.nama_role : ('Kuesioner #' + k.id);
+                    return `<option value="${k.id}">${escapeHtml(roleName)} — ${escapeHtml(k.judul || '')}</option>`;
+                }).join('');
+            }
+
             const statKuisioner = document.getElementById('statSelectKuisioner');
             if (statKuisioner && allKuisioner.length > 0) {
                 const currentVal = statKuisioner.value;
-                statKuisioner.innerHTML = allKuisioner.map(k =>
-                    `<option value="${k.id}">${escapeHtml(k.judul || ('Kuesioner #' + k.id))}</option>`
-                ).join('');
+                statKuisioner.innerHTML = allKuisioner.map(k => {
+                    const roleTag = k.role ? `[${k.role.nama_role}] ` : '';
+                    return `<option value="${k.id}">${escapeHtml(roleTag + (k.judul || ('Kuesioner #' + k.id)))}</option>`;
+                }).join('');
                 if ([...statKuisioner.options].some(opt => opt.value === currentVal)) {
                     statKuisioner.value = currentVal;
                 }
@@ -1093,9 +1150,12 @@
         }
 
         function updateStats() {
-            const total = allPertanyaan.length;
-            const likert = allPertanyaan.filter(q => q.tipe_jawaban !== 'teks_esai').length;
-            const esai = allPertanyaan.filter(q => q.tipe_jawaban === 'teks_esai').length;
+            const baseList = currentFilterKuisioner === 'all'
+                ? allPertanyaan
+                : allPertanyaan.filter(q => String(q.kuisioner_id) === String(currentFilterKuisioner));
+            const total = baseList.length;
+            const likert = baseList.filter(q => q.tipe_jawaban !== 'teks_esai').length;
+            const esai = baseList.filter(q => q.tipe_jawaban === 'teks_esai').length;
 
             document.getElementById('statTotalQ').innerText = total;
             document.getElementById('statLikertQ').innerText = likert;
@@ -1108,34 +1168,44 @@
         }
 
         function handleFilterChange() {
+            currentFilterKuisioner = document.getElementById('filterKuisionerRole')?.value || 'all';
             currentFilterKategori = document.getElementById('filterKategori').value;
             currentFilterTipe = document.getElementById('filterTipe').value;
+            updateStats();
             renderPertanyaanList();
+        }
+
+        function getKuisionerRoleLabel(q) {
+            if (q.kuisioner && q.kuisioner.role && q.kuisioner.role.nama_role) {
+                return q.kuisioner.role.nama_role;
+            }
+            const kObj = allKuisioner.find(item => String(item.id) === String(q.kuisioner_id));
+            return (kObj && kObj.role) ? kObj.role.nama_role : ('Kuesioner #' + q.kuisioner_id);
         }
 
         function renderPertanyaanList() {
             const container = document.getElementById('questionsList');
 
             let filtered = allPertanyaan.filter(q => {
+                const matchRole = currentFilterKuisioner === 'all' || String(q.kuisioner_id) === String(currentFilterKuisioner);
                 const matchSearch = !searchQuery || q.teks_pertanyaan.toLowerCase().includes(searchQuery);
                 const matchKat = currentFilterKategori === 'all' || q.kategori_indikator_id == currentFilterKategori;
                 const isLikert = q.tipe_jawaban !== 'teks_esai';
                 const matchTipe = currentFilterTipe === 'all' || 
                     (currentFilterTipe === 'skala' && isLikert) || 
                     (currentFilterTipe === 'teks_esai' && !isLikert);
-                return matchSearch && matchKat && matchTipe;
+                return matchRole && matchSearch && matchKat && matchTipe;
             });
 
-            // Sort by urutan lalu id agar selalu konsisten
-            filtered.sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || (a.id - b.id));
+            // Sort by kuisioner_id, lalu urutan, lalu id agar tiap role tertata berurutan
+            filtered.sort((a, b) => (a.kuisioner_id - b.kuisioner_id) || ((a.urutan || 0) - (b.urutan || 0)) || (a.id - b.id));
 
             if (filtered.length === 0) {
                 container.innerHTML = `<div class="empty-state">Tidak ada butir pertanyaan yang sesuai dengan kriteria filter.</div>`;
                 return;
             }
 
-            const totalAll = allPertanyaan.length;
-            const isFiltered = searchQuery !== '' || currentFilterKategori !== 'all' || currentFilterTipe !== 'all';
+            const isFilteredNonRole = searchQuery !== '' || currentFilterKategori !== 'all' || currentFilterTipe !== 'all';
 
             let html = '';
             filtered.forEach((q, idx) => {
@@ -1143,13 +1213,20 @@
                 const tipeClass = isLikert ? 'pill-secondary' : 'pill-warning';
                 const tipeLabel = isLikert ? 'Skala Likert (1-5)' : 'Esai Terbuka';
                 const katName = q.kategori_indikator?.nama_indikator || q.kategori?.nama_kategori || 'Dimensi Mutu';
+                const roleLabel = getKuisionerRoleLabel(q);
 
-                const isFirst = !isFiltered && idx === 0;
-                const isLast = !isFiltered && idx === filtered.length - 1;
-                const currentPos = q.urutan || (idx + 1);
+                const sameKuisionerItems = allPertanyaan
+                    .filter(item => String(item.kuisioner_id) === String(q.kuisioner_id))
+                    .sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || (a.id - b.id));
+                const idxInK = sameKuisionerItems.findIndex(item => item.id === q.id);
+                const totalInK = sameKuisionerItems.length;
+
+                const isFirst = !isFilteredNonRole && idxInK === 0;
+                const isLast = !isFilteredNonRole && idxInK === totalInK - 1;
+                const currentPos = q.urutan || (idxInK + 1);
 
                 let posOptions = '';
-                for (let pos = 1; pos <= totalAll; pos++) {
+                for (let pos = 1; pos <= totalInK; pos++) {
                     posOptions += `<option value="${pos}" ${pos === currentPos ? 'selected' : ''}>No. ${pos}</option>`;
                 }
 
@@ -1159,6 +1236,7 @@
                         <div class="q-info-col">
                             <div class="q-title-text">${escapeHtml(q.teks_pertanyaan)}</div>
                             <div class="q-badges-wrap">
+                                <span class="pill-badge" style="background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;">👤 ${escapeHtml(roleLabel)}</span>
                                 <span class="pill-badge pill-primary">${escapeHtml(katName)}</span>
                                 <span class="pill-badge ${tipeClass}">${tipeLabel}</span>
                                 ${q.wajib_diisi ? '<span class="pill-badge pill-success">Wajib Diisi</span>' : '<span class="pill-badge" style="background:#f1f5f9;color:#64748b;">Opsional</span>'}
@@ -1250,13 +1328,43 @@
             }
         }
 
+        function renderTargetRoleCheckboxes() {
+            const box = document.getElementById('targetKuisionerCheckboxes');
+            if (!box) return;
+            if (allKuisioner.length === 0) {
+                box.innerHTML = '<span style="font-size:0.8rem;color:#94a3b8;">Belum ada kuesioner role.</span>';
+                return;
+            }
+            const defaultTargetId = currentFilterKuisioner !== 'all'
+                ? String(currentFilterKuisioner)
+                : String(allKuisioner[0].id);
+
+            box.innerHTML = allKuisioner.map(k => {
+                const roleName = k.role ? k.role.nama_role : ('Kuesioner #' + k.id);
+                const checked = String(k.id) === defaultTargetId ? 'checked' : '';
+                return `
+                    <label style="display: flex; align-items: center; gap: 7px; font-size: 0.82rem; font-weight: 600; color: var(--dark); cursor: pointer;">
+                        <input type="checkbox" name="target_kuisioner_ids" value="${k.id}" ${checked} style="width: 15px; height: 15px; cursor: pointer;">
+                        <span>${escapeHtml(roleName)}</span>
+                    </label>
+                `;
+            }).join('');
+        }
+
         function openAddModal() {
             document.getElementById('modalTitle').innerText = 'Tambah Butir Pertanyaan';
             document.getElementById('editPertanyaanId').value = '';
+            document.getElementById('targetAddKuisionerGroup').style.display = 'block';
+            document.getElementById('targetEditKuisionerGroup').style.display = 'none';
+            renderTargetRoleCheckboxes();
+
+            const targetId = currentFilterKuisioner !== 'all' ? currentFilterKuisioner : (allKuisioner[0]?.id || 1);
+            const countInTarget = allPertanyaan.filter(q => String(q.kuisioner_id) === String(targetId)).length;
+
             document.getElementById('inputTeks').value = '';
             document.getElementById('inputKategori').value = allKategori[0]?.id || '';
             document.getElementById('inputTipe').value = 'skala';
-            document.getElementById('inputUrutan').value = (allPertanyaan.length + 1);
+            document.getElementById('inputUrutan').value = (countInTarget + 1);
             document.getElementById('inputWajib').value = '1';
             document.getElementById('modalPertanyaan').style.display = 'flex';
         }
@@ -1267,6 +1375,9 @@
 
             document.getElementById('modalTitle').innerText = 'Edit Butir Pertanyaan';
             document.getElementById('editPertanyaanId').value = q.id;
+            document.getElementById('targetAddKuisionerGroup').style.display = 'none';
+            document.getElementById('targetEditKuisionerGroup').style.display = 'block';
+            document.getElementById('inputEditKuisioner').value = q.kuisioner_id;
             document.getElementById('inputTeks').value = q.teks_pertanyaan;
             document.getElementById('inputKategori').value = q.kategori_indikator_id;
             document.getElementById('inputTipe').value = q.tipe_jawaban === 'teks_esai' ? 'teks_esai' : 'skala';
@@ -1290,13 +1401,27 @@
             const tipeJawaban = rawTipe === 'teks_esai' ? 'teks_esai' : 'skala_likert_5';
 
             const payload = {
-                kuisioner_id: allPertanyaan[0]?.kuisioner_id || 1,
                 teks_pertanyaan: document.getElementById('inputTeks').value,
                 kategori_indikator_id: parseInt(document.getElementById('inputKategori').value),
                 tipe_jawaban: tipeJawaban,
                 urutan: parseInt(document.getElementById('inputUrutan').value),
                 wajib_diisi: document.getElementById('inputWajib').value === '1'
             };
+
+            if (editId) {
+                payload.kuisioner_id = parseInt(document.getElementById('inputEditKuisioner').value) || 1;
+            } else {
+                const selectedIds = [...document.querySelectorAll('input[name="target_kuisioner_ids"]:checked')]
+                    .map(el => parseInt(el.value))
+                    .filter(Boolean);
+                if (selectedIds.length === 0) {
+                    showToast('Pilih minimal satu target peran responden.');
+                    btn.disabled = false;
+                    btn.innerText = 'Simpan Pertanyaan';
+                    return;
+                }
+                payload.kuisioner_ids = selectedIds;
+            }
 
             const url = editId ? `/api/gjm/pertanyaan/${editId}` : '/api/gjm/pertanyaan';
             const method = editId ? 'PUT' : 'POST';
@@ -1538,7 +1663,7 @@
             const tbody = document.getElementById('statValiditasTbody');
 
             if (tbody) {
-                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #94a3b8; padding: 2rem;">Menghitung Korelasi Pearson & Cronbach\'s Alpha...</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #94a3b8; padding: 2rem;">Menghitung Korelasi Pearson & Cronbach\'s Alpha...</td></tr>';
             }
 
             try {
@@ -1583,7 +1708,7 @@
                 if (!tbody) return;
 
                 if (validitas.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #94a3b8; padding: 2rem;">${escapeHtml(stat.pesan || 'Belum ada data butir pertanyaan Likert atau responden lengkap belum mencapai minimal 3.')}</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: #94a3b8; padding: 2rem;">${escapeHtml(stat.pesan || 'Belum ada data butir pertanyaan Likert atau responden lengkap belum mencapai minimal 3.')}</td></tr>`;
                     return;
                 }
 
@@ -1596,8 +1721,9 @@
                     return `
                         <tr>
                             <td><strong>#${item.urutan || (idx + 1)}</strong></td>
-                            <td style="max-width: 340px;">${escapeHtml(item.teks_pertanyaan)}</td>
+                            <td style="max-width: 320px;">${escapeHtml(item.teks_pertanyaan)}</td>
                             <td><span class="pill-badge pill-primary">${escapeHtml(item.kategori || '-')}</span></td>
+                            <td><strong>${item.total_skor_butir ?? '-'}</strong></td>
                             <td><strong>${Number(item.r_hitung).toFixed(4)}</strong></td>
                             <td>${Number(item.r_tabel).toFixed(4)}</td>
                             <td style="font-size: 0.78rem; color: var(--bodytext);">${escapeHtml(item.keterangan || '-')}</td>
@@ -1608,7 +1734,7 @@
             } catch (err) {
                 console.error('Error loadUjiStatistik:', err);
                 if (tbody) {
-                    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #ef4444; padding: 2rem;">Gagal memuat hasil uji statistik dari server.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #ef4444; padding: 2rem;">Gagal memuat hasil uji statistik dari server.</td></tr>';
                 }
             }
         }

@@ -12,9 +12,9 @@ use Illuminate\Support\Facades\DB;
 class SurveyAnalyticsService
 {
     /**
-     * Dapatkan ringkasan BI Dashboard untuk suatu periode, kuisioner, atau program studi tertentu
+     * Dapatkan ringkasan BI Dashboard untuk suatu periode, kuisioner, program studi, atau role tertentu
      */
-    public function getDashboardSummary(?int $periodeId = null, ?int $kuisionerId = null, ?int $programStudiId = null): array
+    public function getDashboardSummary(?int $periodeId = null, ?int $kuisionerId = null, ?int $programStudiId = null, ?int $roleId = null): array
     {
         $queryJawaban = Jawaban::query();
 
@@ -28,6 +28,10 @@ class SurveyAnalyticsService
 
         if ($programStudiId) {
             $queryJawaban->where('program_studi_id', $programStudiId);
+        }
+
+        if ($roleId) {
+            $queryJawaban->where('role_id', $roleId);
         }
 
         // 1. Total Responden Unik (dihitung dari token_submit)
@@ -77,6 +81,7 @@ class SurveyAnalyticsService
                   ->where('kuisioner.periode_survei_id', $periodeId);
             })
             ->when($programStudiId, fn ($q) => $q->where('jawaban.program_studi_id', $programStudiId))
+            ->when($roleId, fn ($q) => $q->where('jawaban.role_id', $roleId))
             ->whereNotNull('jawaban.nilai_skor')
             ->select(
                 'kategori_indikator.id',
@@ -115,6 +120,7 @@ class SurveyAnalyticsService
 
         // 6. Ringkasan Saran / Feedback Kualitatif Anonim Terbaru
         $saranTerbaru = (clone $queryJawaban)
+            ->with(['programStudi', 'role'])
             ->whereNotNull('teks_jawaban')
             ->where('teks_jawaban', '!=', '')
             ->latest('waktu_submit')
@@ -123,7 +129,8 @@ class SurveyAnalyticsService
             ->map(function ($item) {
                 return [
                     'teks_jawaban' => $item->teks_jawaban,
-                    'nama_prodi' => $item->programStudi ? $item->programStudi->nama_prodi : 'Umum',
+                    'nama_prodi' => $item->programStudi ? $item->programStudi->nama_prodi : 'Lintas Prodi / Umum',
+                    'nama_role' => $item->role ? $item->role->nama_role : 'Responden',
                     'waktu_submit' => $item->waktu_submit ? $item->waktu_submit->format('d M Y H:i') : null,
                 ];
             });
@@ -135,17 +142,21 @@ class SurveyAnalyticsService
 
         $selectedProdi = $programStudiId ? $allProdis->first() : null;
         $selectedProdiNama = $selectedProdi ? $selectedProdi->nama_prodi : null;
+        $selectedRole = $roleId ? Role::find($roleId) : null;
+        $selectedRoleNama = $selectedRole ? $selectedRole->nama_role : null;
 
         $indikatorAktif = $perIndikator->filter(fn ($i) => $i['rata_rata_skor'] > 0)->values();
         $indikatorTop = $indikatorAktif->sortByDesc('rata_rata_skor')->first();
         $indikatorLow = $indikatorAktif->sortBy('rata_rata_skor')->first();
 
-        $narasiIndikator = $this->buildNarasiIndikator($perIndikator, round((float) $avgSkor, 2), $indikatorTop, $indikatorLow, $selectedProdiNama);
-        $narasiProdi = $this->buildNarasiProdi($perProdi, $prodiAktif, $topProdi, $bottomProdi, $selectedProdiNama);
+        $narasiIndikator = $this->buildNarasiIndikator($perIndikator, round((float) $avgSkor, 2), $indikatorTop, $indikatorLow, $selectedProdiNama, $selectedRoleNama);
+        $narasiProdi = $this->buildNarasiProdi($perProdi, $prodiAktif, $topProdi, $bottomProdi, $selectedProdiNama, $selectedRoleNama, $totalResponden, round((float) $avgSkor, 2));
 
         return [
             'filter_program_studi_id' => $programStudiId,
             'filter_program_studi_nama' => $selectedProdiNama,
+            'filter_role_id' => $roleId,
+            'filter_role_nama' => $selectedRoleNama,
             'total_responden' => $totalResponden,
             'indeks_kepuasan' => round((float) $avgSkor, 2),
             'kategori_indeks' => $avgSkor > 0 ? $this->kategoriSkor((float) $avgSkor) : 'Belum Ada Data',
@@ -166,9 +177,12 @@ class SurveyAnalyticsService
     /**
      * Susun narasi analisis otomatis untuk grafik Radar Dimensi ServQual
      */
-    private function buildNarasiIndikator($perIndikator, float $avgSkor, ?array $top, ?array $low, ?string $prodiNama = null): string
+    private function buildNarasiIndikator($perIndikator, float $avgSkor, ?array $top, ?array $low, ?string $prodiNama = null, ?string $roleNama = null): string
     {
         $cakupan = $prodiNama ? "Program Studi {$prodiNama}" : 'FSTI';
+        if ($roleNama) {
+            $cakupan .= " (Responden: {$roleNama})";
+        }
         if ($perIndikator->isEmpty() || $avgSkor <= 0) {
             return "Belum terdapat data tanggapan pada {$cakupan} untuk menghasilkan analisis dimensi mutu ServQual.";
         }
@@ -191,20 +205,24 @@ class SurveyAnalyticsService
     /**
      * Susun narasi analisis otomatis untuk grafik Perbandingan Program Studi
      */
-    private function buildNarasiProdi($perProdi, $prodiAktif, ?array $top, ?array $bottom, ?string $prodiNama = null): string
+    private function buildNarasiProdi($perProdi, $prodiAktif, ?array $top, ?array $bottom, ?string $prodiNama = null, ?string $roleNama = null, int $totalResponden = 0, float $avgSkor = 0): string
     {
         $totalProdi = $perProdi->count();
         $terisi = $prodiAktif->count();
 
         if ($prodiNama) {
             if ($terisi === 0) {
-                return "Filter aktif untuk Program Studi {$prodiNama}: belum ada responden yang mengisi pada periode ini.";
+                return "Filter aktif untuk Program Studi {$prodiNama}: belum ada responden yang mengisi pada filter ini.";
             }
             return "Filter aktif menampilkan data Program Studi {$prodiNama} dengan rata-rata skor {$top['rata_rata_skor']}/5.00 dari {$top['total_responden']} responden ({$top['kategori']}).";
         }
 
+        if ($terisi === 0 && $roleNama && $totalResponden > 0) {
+            return "Responden peran {$roleNama} bersifat lintas program studi (tingkat fakultas/kemitraan); skor rata-rata peran ini berada pada {$avgSkor}/5.00 dari {$totalResponden} responden.";
+        }
+
         if ($terisi === 0) {
-            return "Grafik mencakup {$totalProdi} program studi di lingkungan FSTI ITK, namun belum ada responden yang mengisi pada periode aktif.";
+            return "Grafik mencakup {$totalProdi} program studi di lingkungan FSTI ITK, namun belum ada responden yang mengisi pada periode/filter aktif.";
         }
 
         $teks = "Evaluasi mencakup {$totalProdi} program studi FSTI ITK dengan partisipasi aktif dari {$terisi} program studi. ";

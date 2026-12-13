@@ -49,17 +49,17 @@
         
         <!-- Info Banner Card -->
         <div class="banner-card">
-            <h2>Kuesioner Kepuasan Layanan & Sarpras FSTI</h2>
-            <p>
+            <h2 id="surveyBannerTitle">Kuesioner Kepuasan Layanan &amp; Sarpras FSTI</h2>
+            <p id="surveyBannerDesc">
                 Terima kasih atas kesediaan Anda meluangkan waktu demi penjaminan mutu FSTI ITK.
                 Seluruh butir pertanyaan ditampilkan <strong>langsung dalam satu tampilan</strong> tanpa perpindahan tab.
-                Sistem otomatis mendeteksi program studi dari akun Anda, dan jawaban disimpan secara <strong>blind / anonim</strong> (terpisah dari NIM/NIP Anda) sehingga kerahasiaan pengisi terjamin penuh.
+                Sistem otomatis mendeteksi peran serta program studi dari akun Anda, dan jawaban disimpan secara <strong>blind / anonim</strong> (terpisah dari identitas Anda) sehingga kerahasiaan pengisi terjamin penuh.
             </p>
             <div class="tag-pills-row" style="justify-content: space-between; align-items: center;">
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                     <span class="pill-badge pill-success">🔒 Kerahasiaan Terjamin (Blind Survey)</span>
+                    <span class="pill-badge pill-secondary" id="tagRoleAuto">👤 Peran: Mendeteksi...</span>
                     <span class="pill-badge pill-primary" id="tagProdiAuto">🎓 Prodi: Mendeteksi...</span>
-                    <span class="pill-badge pill-secondary">📄 Semua Butir dalam 1 Tampilan</span>
                 </div>
                 <a href="#sectionTransparansi" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 50px; font-size: 0.78rem; font-weight: 700; text-decoration: none;">
                     <span>📋 Transparansi Tindak Lanjut 3-Bulanan</span>
@@ -222,7 +222,11 @@
             const avatarEl = document.getElementById('avatarInitial');
             if (avatarEl) avatarEl.innerText = initial;
 
-            document.getElementById('tagProdiAuto').innerText = `🎓 Prodi: ${prodiName}`;
+            const roleTag = document.getElementById('tagRoleAuto');
+            if (roleTag) {
+                roleTag.innerText = `👤 Peran: ${userData.role ? userData.role.nama_role : 'Responden'}`;
+            }
+            document.getElementById('tagProdiAuto').innerText = `🎓 Prodi: ${prodiObj ? prodiName : 'Lintas Prodi / Umum'}`;
         }
 
         async function loadQuestions() {
@@ -234,6 +238,13 @@
                 if (data.data && data.data.length > 0) {
                     const kuisioner = data.data[0];
                     currentKuisionerId = kuisioner.id;
+
+                    const titleEl = document.getElementById('surveyBannerTitle');
+                    const descEl = document.getElementById('surveyBannerDesc');
+                    if (titleEl && kuisioner.judul) titleEl.innerText = kuisioner.judul;
+                    if (descEl && kuisioner.deskripsi) {
+                        descEl.innerHTML = `${escapeHtml(kuisioner.deskripsi)} Seluruh butir pertanyaan disusun khusus untuk peran <strong>${escapeHtml(kuisioner.target_role || 'Anda')}</strong> dan disimpan secara <strong>blind / anonim</strong>.`;
+                    }
 
                     const detailRes = await fetch(`/api/survei/detail/${kuisioner.slug}${uId}`);
                     const detail = await detailRes.json();
@@ -264,21 +275,8 @@
                     }
                 }
 
-                // Fallback GJM
-                const fallbackRes = await fetch('/api/gjm/pertanyaan');
-                const fallbackJson = await fallbackRes.json();
-                if (fallbackJson.data && fallbackJson.data.pertanyaan && fallbackJson.data.pertanyaan.length > 0) {
-                    const grouped = {};
-                    fallbackJson.data.pertanyaan.forEach(p => {
-                        const katName = p.kategori_indikator ? p.kategori_indikator.nama_indikator : 'Indikator Mutu Pelayanan';
-                        if (!grouped[katName]) grouped[katName] = { nama_kategori: katName, items: [] };
-                        grouped[katName].items.push(p);
-                    });
-                    renderQuestions(Object.values(grouped));
-                } else {
-                    document.getElementById('pertanyaanList').innerHTML = '<div class="question-card" style="text-align:center; color:#94a3b8; padding:2rem;">Belum ada pertanyaan aktif dari GJM.</div>';
-                    document.getElementById('submitContainer').style.display = 'none';
-                }
+                document.getElementById('pertanyaanList').innerHTML = '<div class="question-card" style="text-align:center; color:#94a3b8; padding:2rem;">Belum ada kuesioner atau butir pertanyaan aktif khusus untuk peran Anda pada periode ini.</div>';
+                document.getElementById('submitContainer').style.display = 'none';
             } catch (e) {
                 console.error(e);
                 document.getElementById('pertanyaanList').innerHTML = '<div class="question-card" style="text-align:center; color:#ef4444; padding:2rem;">Gagal memuat pertanyaan. Silakan refresh halaman.</div>';

@@ -133,6 +133,7 @@ class StatisticalService
                 'urutan' => $p->urutan,
                 'teks_pertanyaan' => $p->teks_pertanyaan,
                 'kategori' => $p->kategoriIndikator ? $p->kategoriIndikator->nama_indikator : '-',
+                'total_skor_butir' => array_sum($xScores),
                 'r_hitung' => round($rHitung, 4),
                 'r_tabel' => round($rTabel, 4),
                 'status' => $isValid ? 'Valid' : 'Gugur / Tidak Valid',
@@ -226,32 +227,32 @@ class StatisticalService
     }
 
     /**
-     * Nilai kritis pendekatan r-tabel signifikansi 5% berdasarkan jumlah N
+     * Nilai kritis pendekatan r-tabel signifikansi 5% dua arah (df = n - 2) berdasarkan jumlah N
      */
     private function getRTabelApproximation(int $n): float
     {
-        // Tabel r signifikansi 5% dua arah (df = n - 2)
         $tabel = [
             3 => 0.9969, 4 => 0.9500, 5 => 0.8783, 6 => 0.8114, 7 => 0.7545,
-            8 => 0.7067, 9 => 0.6664, 10 => 0.6319, 15 => 0.5140, 20 => 0.4438,
-            25 => 0.3961, 30 => 0.3610, 40 => 0.3120, 50 => 0.2787, 60 => 0.2542,
-            80 => 0.2199, 100 => 0.1966, 200 => 0.1388,
+            8 => 0.7067, 9 => 0.6664, 10 => 0.6319, 11 => 0.6021, 12 => 0.5760,
+            13 => 0.5529, 14 => 0.5324, 15 => 0.5140, 16 => 0.4973, 17 => 0.4821,
+            18 => 0.4683, 19 => 0.4555, 20 => 0.4438, 21 => 0.4329, 22 => 0.4227,
+            23 => 0.4132, 24 => 0.4044, 25 => 0.3961, 26 => 0.3882, 27 => 0.3809,
+            28 => 0.3739, 29 => 0.3673, 30 => 0.3610, 35 => 0.3338, 40 => 0.3120,
+            45 => 0.2940, 50 => 0.2787, 60 => 0.2542, 70 => 0.2352, 80 => 0.2199,
+            90 => 0.2072, 100 => 0.1966, 150 => 0.1603, 200 => 0.1388,
         ];
 
         if (isset($tabel[$n])) {
             return $tabel[$n];
         }
 
-        // Cari batas terdekat jika N di antara nilai
-        $closestKey = 30;
         foreach (array_keys($tabel) as $key) {
             if ($n <= $key) {
                 return $tabel[$key];
             }
-            $closestKey = $key;
         }
 
-        return 0.15; // default untuk N sangat besar
+        return 0.1388; // default untuk N > 200
     }
 
     /**

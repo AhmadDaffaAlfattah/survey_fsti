@@ -9,9 +9,9 @@
         $isGjm = ($activeRole === 'gjm');
         $isResponden = (!$isFakultas && !$isGjm);
 
-        $roleTitle = $isFakultas ? 'Admin FSTI' : ($isGjm ? 'Gugus Jaminan Mutu (GJM)' : 'Mahasiswa & Dosen');
+        $roleTitle = $isFakultas ? 'Admin FSTI' : ($isGjm ? 'Gugus Jaminan Mutu (GJM)' : 'Responden (Mahasiswa, Dosen, Tendik & Mitra)');
         $badgeClass = $isFakultas ? 'fakultas' : ($isGjm ? 'gjm' : 'responden');
-        $placeholderText = $isFakultas ? 'Masukkan username Admin FSTI' : ($isGjm ? 'Masukkan username Admin GJM' : 'Masukkan NIM / NIP Anda');
+        $placeholderText = $isFakultas ? 'Masukkan username Admin FSTI' : ($isGjm ? 'Masukkan username Admin GJM' : 'Masukkan NIM / NIP / ID Mitra (cth: mitra_fsti)');
     @endphp
     <title>Masuk sebagai {{ $roleTitle }} — Survei FSTI ITK</title>
     <link rel="icon" type="image/jpeg" href="{{ asset('images/logo-fsti.jpg') }}">
@@ -79,15 +79,15 @@
                     <span>🎓</span>
                     <span>Akses Responden</span>
                 </div>
-                <h2>Masuk Mahasiswa & Dosen</h2>
-                <p id="subheadingText">Gunakan NIM (Mahasiswa) atau NIP (Dosen) untuk memulai pengisian kuesioner.</p>
+                <h2>Masuk Responden Survei</h2>
+                <p id="subheadingText">Masuk menggunakan NIM (Mahasiswa), NIP (Dosen/Tendik), atau ID Mitra untuk mengisi kuesioner sesuai peran Anda.</p>
             @endif
         </div>
 
         <div class="login-body">
             <!-- Alert Error -->
             <div class="alert-error" id="loginAlert">
-                {{ $isResponden ? 'NIM / NIP atau password salah.' : 'Username atau password salah.' }}
+                {{ $isResponden ? 'NIM / NIP / ID Mitra atau password salah.' : 'Username atau password salah.' }}
             </div>
 
             <form id="formLogin" onsubmit="handleLoginSubmit(event)">
@@ -98,7 +98,7 @@
                         @elseif($isGjm)
                             Username Admin GJM
                         @else
-                            Nomor Induk Mahasiswa (NIM) / NIP
+                            NIM / NIP / ID Mitra
                         @endif
                     </label>
                     <input 
@@ -123,7 +123,7 @@
                     @if($isResponden)
                         <div class="helper-text" id="passwordHelper">
                             <span>💡</span>
-                            <span><strong>Petunjuk:</strong> Untuk mahasiswa & dosen, password default sama dengan NIM / NIP Anda.</span>
+                            <span><strong>Petunjuk:</strong> Mahasiswa/Dosen/Tendik gunakan NIM/NIP sebagai password. Akun Mitra gunakan ID Mitra (mis. <code>mitra_fsti</code>).</span>
                         </div>
                     @endif
                 </div>

@@ -28,7 +28,7 @@ Route::get('/login', function (Request $request) {
     }
 
     $role = $request->query('role');
-    if ($role && in_array($role, ['fakultas', 'gjm', 'responden', 'admin', 'pengelola', 'mahasiswa', 'dosen'])) {
+    if ($role && in_array($role, ['fakultas', 'gjm', 'responden', 'admin', 'pengelola', 'mahasiswa', 'dosen', 'tendik', 'mitra'])) {
         $mappedRole = match($role) {
             'fakultas', 'admin' => 'fakultas',
             'gjm' => 'gjm',

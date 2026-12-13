@@ -32,6 +32,11 @@ class SurveyResponseController extends Controller
         $query = Kuisioner::with(['periode', 'role'])
             ->where('status', 'publikasi');
 
+        // Filter ketat berdasarkan role responden agar tiap role menerima kuesioner & pertanyaan yang berbeda
+        if ($user) {
+            $query->where('role_id', $user->role_id);
+        }
+
         // Jika ada filter periode aktif
         $query->where(function ($q) {
             $q->whereDoesntHave('periode')
@@ -40,11 +45,7 @@ class SurveyResponseController extends Controller
               });
         });
 
-        // Ambil daftar kuesioner aktif (prioritaskan yang sesuai role pengguna)
-        $kuisionerQuery = $query->latest()->get();
-        if ($user) {
-            $kuisionerQuery = $kuisionerQuery->sortByDesc(fn ($k) => $k->role_id === $user->role_id ? 1 : 0)->values();
-        }
+        $kuisionerQuery = $query->orderBy('id')->get();
 
         $kuisionerList = $kuisionerQuery->map(function ($k) use ($user) {
             $sudahMengisi = false;
@@ -81,21 +82,31 @@ class SurveyResponseController extends Controller
             $user = \App\Models\User::find($request->input('user_id'));
         }
 
-        $kuisioner = Kuisioner::with([
+        $kuisionerQuery = Kuisioner::with([
             'periode',
             'role',
             'pertanyaan.kategoriIndikator',
-        ])
-        ->where('slug', $slug)
-        ->first();
+        ])->where('slug', $slug);
 
-        // Fallback jika mencari slug umum atau kuesioner publikasi pertama
+        if ($user) {
+            $kuisionerQuery->where('role_id', $user->role_id);
+        }
+
+        $kuisioner = $kuisionerQuery->first();
+
+        // Fallback aman: tetap khusus sesuai role pengguna yang sedang login
         if (!$kuisioner) {
-            $kuisioner = Kuisioner::with([
+            $fallbackQuery = Kuisioner::with([
                 'periode',
                 'role',
                 'pertanyaan.kategoriIndikator',
-            ])->where('status', 'publikasi')->first();
+            ])->where('status', 'publikasi');
+
+            if ($user) {
+                $fallbackQuery->where('role_id', $user->role_id);
+            }
+
+            $kuisioner = $fallbackQuery->first();
         }
 
         if (!$kuisioner) {

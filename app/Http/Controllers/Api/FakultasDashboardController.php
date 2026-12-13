@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Laporan;
 use App\Models\PeriodeSurvei;
 use App\Models\ProgramStudi;
+use App\Models\Role;
 use App\Models\TindakLanjut;
 use App\Services\SurveyAnalyticsService;
 use Illuminate\Http\JsonResponse;
@@ -32,6 +33,10 @@ class FakultasDashboardController extends Controller
         $programStudiId = ($rawProdiId && $rawProdiId !== 'all' && is_numeric($rawProdiId))
             ? (int) $rawProdiId
             : null;
+        $rawRoleId = $request->query('role_id');
+        $roleId = ($rawRoleId && $rawRoleId !== 'all' && is_numeric($rawRoleId))
+            ? (int) $rawRoleId
+            : null;
 
         // Jika periode tidak ditentukan, prioritaskan periode aktif yang memiliki data kuesioner/jawaban
         if ($periodeId === 'all') {
@@ -50,7 +55,8 @@ class FakultasDashboardController extends Controller
         $analytics = $this->analyticsService->getDashboardSummary(
             $periodeId ? (int) $periodeId : null,
             null,
-            $programStudiId
+            $programStudiId,
+            $roleId
         );
 
         // Rekomendasi tindak lanjut aktif untuk periode ini
@@ -71,6 +77,7 @@ class FakultasDashboardController extends Controller
                 'ringkasan_bi' => $analytics,
                 'rekomendasi_tindak_lanjut' => $tindakLanjutList,
                 'program_studi' => ProgramStudi::orderBy('id')->get(),
+                'roles_responden' => Role::whereIn('kode_role', ['mahasiswa', 'dosen', 'tendik', 'mitra'])->orderBy('id')->get(),
             ],
         ]);
     }

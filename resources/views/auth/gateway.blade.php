@@ -69,7 +69,7 @@
                 <!-- <span class="role-badge">Pengendali Mutu</span> -->
             </a>
 
-            <!-- 3. Mahasiswa / Dosen -->
+            <!-- 3. Responden (Mahasiswa, Dosen, Tendik & Mitra) -->
             <a href="{{ route('login.responden') }}" class="role-card" id="cardResponden">
                 <div class="role-icon-box">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -77,8 +77,8 @@
                         <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
                     </svg>
                 </div>
-                <h2>Mahasiswa / Dosen</h2>
-                <p>Pengisi evaluasi survei kepuasan</p>
+                <h2>Responden Survei</h2>
+                <p>Mahasiswa, Dosen, Tendik &amp; Mitra FSTI</p>
                 <!-- <span class="role-badge">Responden</span> -->
             </a>
         </div>

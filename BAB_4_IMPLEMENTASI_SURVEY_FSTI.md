@@ -20,7 +20,7 @@ Berdasarkan analisis alur proses bisnis evaluasi survei kepuasan di FSTI ITK, di
 
 | No | Aktor / Peran | Keterangan & Batasan Hak Akses |
 | :---: | :--- | :--- |
-| 1 | **Responden**<br>*(Mahasiswa, Dosen, Tendik, Mitra Eksternal)* | Pengguna yang mengisi instrumen survei kepuasan yang sedang aktif. Mahasiswa dan Dosen melakukan login menggunakan NIM/NIP sehingga profil program studi terikat otomatis tanpa perlu input manual, sedangkan Mitra/Tamu eksternal dapat mengisi survei tanpa login. Seluruh jawaban responden dienkapsulasi secara anonim (*blind survey*). |
+| 1 | **Responden**<br>*(Mahasiswa, Dosen, Tendik, Mitra Kerja Sama)* | Pengguna yang mengisi instrumen survei kepuasan yang sedang aktif sesuai perannya masing-masing (**Mahasiswa**, **Dosen**, **Tenaga Kependidikan/Tendik**, dan **Mitra Kerja Sama / Pengguna Lulusan**). Setiap peran memiliki akun login tersendiri (`NIM`, `NIP`, maupun `ID Mitra`) dan memperoleh paket kuesioner serta butir pertanyaan yang disesuaikan secara berbeda menurut perannya. Seluruh jawaban responden dienkapsulasi secara anonim (*blind survey*). |
 | 2 | **Gugus Jaminan Mutu (GJM)** | Tim penjaminan mutu fakultas yang bertindak sebagai administrator survei. Bertanggung jawab membuka/menutup periode survei, mengelola instrumen kuesioner dan butir pertanyaan per dimensi ServQual, memantau kuorum sampel Lemeshow, menjalankan uji validitas Pearson dan reliabilitas Cronbach's Alpha otomatis, merumuskan usulan rekomendasi temuan mutu, serta mengunduh dokumen laporan resmi. |
 | 3 | **Pimpinan Fakultas (Dekanat)** | Dekan, Wakil Dekan, dan manajemen FSTI yang memanfaatkan *Executive Business Intelligence Dashboard* untuk memantau capaian skor IKM, menganalisis grafik radar 5 dimensi ServQual, membandingkan indeks kepuasan antar program studi, mengevaluasi dan menetapkan rencana tindakan serta PIC rekomendasi tindak lanjut, serta meninjau dokumen laporan. |
 
@@ -37,9 +37,9 @@ Pemetaan 14 *User Story* utama beserta kriteria keberterimaannya disajikan pada 
 
 | ID | Modul / Iterasi | Sebagai (*Role*) | Saya Ingin (*Feature*) | Sehingga (*Benefit*) | Kriteria Keberterimaan (*Acceptance Criteria*) | Prioritas |
 | :---: | :--- | :--- | :--- | :--- | :--- | :---: |
-| **US-01** | Iterasi 1 (Auth) | Semua Pengguna | Memilih jenis peran pada portal gateway dan memasukkan kredensial (NIM/NIP/Email) | Langsung diarahkan ke modul kerja yang sesuai tanpa salah kamar hak akses | • Tersedia opsi login: Responden, GJM, Dekanat.<br>• Validasi kredensial sesuai basis data.<br>• Mitra eksternal dapat mengisi kuesioner publik tanpa login. | *Must Have* |
-| **US-02** | Iterasi 1 (Auth) | Responden Login | Sistem otomatis mendeteksi nama, nomor induk, dan program studi di header antarmuka | Tidak perlu mengisi ulang identitas dasar secara manual pada setiap pengisian | • Header menampilkan nama lengkap, avatar inisial, dan tag prodi.<br>• Endpoint `/api/auth/me` merespons sesi aktif.<br>• Tersedia tombol Logout yang membersihkan sesi. | *Must Have* |
-| **US-03** | Iterasi 2 (Kuesioner) | Responden | Melihat daftar kuesioner yang aktif sesuai periode dan kategori peran saya | Hanya mengisi kuesioner yang relevan dengan peran saya | • Kuesioner berstatus draft/tutup tidak ditampilkan.<br>• Filter kategori kuesioner berfungsi otomatis. | *Must Have* |
+| **US-01** | Iterasi 1 (Auth) | Semua Pengguna | Memilih jenis peran pada portal gateway dan memasukkan kredensial (NIM/NIP/ID Mitra/Username) | Langsung diarahkan ke modul kerja yang sesuai tanpa salah kamar hak akses | • Tersedia opsi login: Responden (Mahasiswa, Dosen, Tendik, Mitra), GJM, dan Admin FSTI.<br>• Validasi kredensial sesuai basis data.<br>• Tersedia akun khusus untuk Mitra dan Tendik selain Mahasiswa & Dosen. | *Must Have* |
+| **US-02** | Iterasi 1 (Auth) | Responden Login | Sistem otomatis mendeteksi nama, nomor induk, peran, dan program studi di header antarmuka | Tidak perlu mengisi ulang identitas dasar secara manual pada setiap pengisian | • Header menampilkan nama lengkap, avatar inisial, tag peran, dan tag prodi.<br>• Endpoint `/api/auth/me` merespons sesi aktif.<br>• Tersedia tombol Logout yang membersihkan sesi. | *Must Have* |
+| **US-03** | Iterasi 2 (Kuesioner) | Responden | Melihat daftar kuesioner yang aktif sesuai periode dan peran saya | Setiap peran responden memperoleh pertanyaan yang relevan dan berbeda sesuai perannya | • Kuesioner berstatus draft/tutup tidak ditampilkan.<br>• Filter ketat berdasarkan `role_id` responden (`Mahasiswa`, `Dosen`, `Tendik`, `Mitra`) agar pertanyaan antar-peran terpisah. | *Must Have* |
 | **US-04** | Iterasi 2 (Kuesioner) | Responden | Menjawab butir pertanyaan dengan skala Likert 1–5 dan memberikan masukan kualitatif | Penilaian kepuasan terukur secara kuantitatif dan aspirasi tersampaikan | • Skala penilaian 1 (Sangat Tidak Puas) s.d. 5 (Sangat Puas).<br>• Disediakan kolom teks bebas untuk saran/keluhan. | *Must Have* |
 | **US-05** | Iterasi 2 (Kuesioner) | Responden | Sistem memeriksa kelengkapan jawaban sebelum respons disimpan | Tidak ada data survei yang kosong (*incomplete data*) | • Indikator visual butir yang belum terisi.<br>• Pencegahan *double submit* melalui pencatatan partisipasi.<br>• Jawaban tersimpan secara anonim (*decoupled UUID*). | *Must Have* |
 | **US-06** | Iterasi 2 (Kuesioner) | Tim GJM | Membuka, menyunting, dan menutup periode pelaksanaan survei | Waktu pengisian terkontrol rapi sesuai siklus evaluasi akademik | • Form tanggal mulai dan batas akhir survei.<br>• Status periode: draft, aktif, selesai. | *Must Have* |
@@ -638,6 +638,70 @@ public function hitungStatistikKuisioner(int $kuisionerId): array
     ];
 }
 ```
+
+#### 4.4.3.1a Formulasi Matematis Uji Validitas dan Uji Reliabilitas (*Rujukan Jurnal Ilmiah*)
+
+Pengujian kualitas instrumen pada `StatisticalService::hitungStatistikKuisioner()` dihitung langsung dari data jawaban **seluruh responden** yang telah mengisi kuesioner pada peran tertentu secara lengkap (`token_submit` berbeda, minimal `n >= 3`). Pengumpulan data disusun ke dalam matriks skor berukuran `n × k`, dengan `n` adalah jumlah responden (baris `i = 1, 2, ..., n`) dan `k` adalah jumlah butir pertanyaan Skala Likert (kolom `j = 1, 2, ..., k`).
+
+**1. Mekanisme Agregasi Jawaban Responden:**
+- Untuk setiap butir pertanyaan ke-`j` (misalnya butir pertanyaan nomor 1), nilai jawaban dari responden ke-1, ke-2, ke-3, ke-4, hingga ke-`n` dijumlahkan seluruhnya:  
+  `ΣXⱼ = X₁ⱼ + X₂ⱼ + X₃ⱼ + ... + Xₙⱼ`
+- Untuk setiap responden ke-`i`, dihitung skor total keseluruhan butir pertanyaan:  
+  `Yᵢ = Xᵢ₁ + Xᵢ₂ + ... + Xᵢₖ`
+- Semakin banyak jumlah responden (`n` bertambah), nilai derajat bebas (`df = n − 2`) turut membesar sehingga nilai batas kritis `r_tabel` pada taraf signifikansi 5% semakin kecil (misalnya pada `n = 5` nilai `r_tabel = 0,8783`, pada `n = 10` turun menjadi `0,6319`, dan pada `n = 30` menjadi `0,3610`). Dengan demikian, semakin tinggi partisipasi responden dengan jawaban yang konsisten, tingkat validitas butir yang terdeteksi (`r_hitung >= r_tabel`) semakin meningkat dan mencerminkan kondisi populasi sesungguhnya.
+
+**2. Formula Uji Validitas (*Korelasi Pearson Product Moment*):**
+
+Untuk menguji keabsahan setiap butir pertanyaan ke-`j`, dihitung koefisien korelasi antara skor butir (`X`) dan skor total responden (`Y`) menggunakan persamaan *Pearson Product Moment* (Utami, Rasmanna, & Khairunnisa, 2023):
+
+```text
+          n · Σ(XY) − (ΣX)(ΣY)
+r_xy = -----------------------------------------------
+       √( [n · ΣX² − (ΣX)²] · [n · ΣY² − (ΣY)²] )
+```
+
+Keterangan:
+- `r_xy` (`r_hitung`) = koefisien korelasi Pearson butir ke-`j` terhadap total skor
+- `n` = jumlah responden yang mengisi lengkap seluruh butir pertanyaan Likert
+- `X` = skor responden pada butir pertanyaan ke-`j`
+- `Y` = skor total seluruh butir pertanyaan per responden
+
+Kriteria pengambilan keputusan pada taraf signifikansi 5% (`α = 0,05`, uji dua arah dengan derajat bebas `df = n − 2`):
+- Jika `r_hitung >= r_tabel`, butir pertanyaan dinyatakan **VALID**.
+- Jika `r_hitung < r_tabel`, butir pertanyaan dinyatakan **DROP / Tidak Valid** dan disarankan untuk direvisi oleh Tim GJM.
+
+**3. Formula Uji Reliabilitas (*Cronbach's Alpha*):**
+
+Uji reliabilitas digunakan untuk memastikan apakah sekumpulan butir pertanyaan pada kuesioner menghasilkan pengukuran yang konsisten dari jawaban responden. Sesuai formulasi klasik Lee J. Cronbach (1951) yang digunakan untuk instrumen polikotomus (Skala Likert 1–5):
+
+```text
+          k             Σ sᵢ²
+α  =  ---------  ×  ( 1 − ------- )
+        k − 1            sₜ²
+```
+
+dengan varians sampel setiap butir `sᵢ²` dan varians skor total responden `sₜ²` dihitung sebagai:
+
+```text
+sᵢ² = Σ(Xᵢⱼ − X̄ⱼ)² / (n − 1)
+sₜ² = Σ(Yᵢ − Ȳ)² / (n − 1)
+```
+
+Keterangan:
+- `α` = koefisien reliabilitas *Cronbach's Alpha* (berada pada rentang `0` hingga `1`)
+- `k` = jumlah butir pertanyaan Skala Likert dalam kuesioner
+- `Σ sᵢ²` = jumlah total varians skor dari seluruh butir pertanyaan (`j = 1 .. k`)
+- `sₜ²` = varians skor total seluruh responden (`Y`)
+
+Kriteria interpretasi reliabilitas mengacu pada praktik pengujian instrumen kuesioner (Utami dkk., 2023; Cronbach, 1951):
+- `α >= 0,90` : **Sangat Reliabel** (keandalan sangat tinggi)
+- `0,70 <= α < 0,90` : **Reliabel** (instrumen konsisten dan layak digunakan)
+- `0,60 <= α < 0,70` : **Cukup Reliabel** (memenuhi batas minimum penerimaan)
+- `α < 0,60` : **Tidak Reliabel** (konsistensi rendah, perlu revisi butir pertanyaan)
+
+**4. Rujukan Jurnal Ilmiah:**
+1. **Cronbach, L. J. (1951).** "Coefficient alpha and the internal structure of tests." *Psychometrika*, Vol. 16, No. 3, pp. 297–334. DOI: `https://doi.org/10.1007/BF02310555` *(Rujukan primer perumusan matematis koefisien alpha berbasis varians butir dan varians total skor responden)*.
+2. **Utami, Y., Rasmanna, P. M., & Khairunnisa. (2023).** "Uji Validitas dan Uji Reliabilitas Instrument Penilaian Kinerja Dosen." *Jurnal Sains dan Teknologi (SAINTEK)*, Vol. 4, No. 2, hal. 21–24. E-ISSN: 2714-8661. DOI: `https://doi.org/10.55338/saintek.v4i2.730` *(Rujukan empiris pengujian pengumpulan data instrumen survei menggunakan korelasi Pearson Product Moment pada taraf 5% dengan `df = n − 2` serta uji reliabilitas Cronbach's Alpha)*.
 
 #### 4.4.3.2 Pengujian Unit (*Unit Testing* - *White Box*)
 
