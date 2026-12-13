@@ -85,9 +85,11 @@ class AuthController extends Controller
         }
 
         // 4. Fallback cerdas untuk Mitra & Tendik jika belum ter-seed
-        if (!$user && in_array(strtolower($identifier), ['mitra_fsti', 'mitra', 'mitra.fsti@itk.ac.id'])) {
+        if (!$user && in_array(strtolower($identifier), ['mitra_fsti', 'mitra', 'mitra.fsti@itk.ac.id', 'mitra002', 'mitra002@partner.id'])) {
+            $isMitra2 = in_array(strtolower($identifier), ['mitra002', 'mitra002@partner.id']);
+            $targetNomor = $isMitra2 ? 'MITRA002' : 'mitra_fsti';
             $user = User::with(['role', 'programStudi'])
-                ->whereHas('role', fn ($q) => $q->where('kode_role', 'mitra'))
+                ->where('nomor_induk', $targetNomor)
                 ->first();
 
             if (!$user) {
@@ -98,19 +100,21 @@ class AuthController extends Controller
 
                 $user = User::create([
                     'role_id' => $roleMitra->id,
-                    'nomor_induk' => 'mitra_fsti',
-                    'nama_lengkap' => 'PT Teknologi Borneo Nusantara (Mitra FSTI)',
-                    'email' => 'mitra.fsti@itk.ac.id',
-                    'password_hash' => Hash::make('mitra_fsti'),
+                    'nomor_induk' => $targetNomor,
+                    'nama_lengkap' => $isMitra2 ? 'PT Kaltim Prima Teknologi (Mitra Kerja Sama)' : 'PT Teknologi Borneo Nusantara (Mitra FSTI)',
+                    'email' => $isMitra2 ? 'mitra002@partner.id' : 'mitra.fsti@itk.ac.id',
+                    'password_hash' => Hash::make($targetNomor),
                     'status_aktif' => true,
                 ]);
                 $user->load(['role', 'programStudi']);
             }
         }
 
-        if (!$user && in_array(strtolower($identifier), ['tendik_fsti', 'tendik', 'tendik.fsti@itk.ac.id'])) {
+        if (!$user && in_array(strtolower($identifier), ['tendik_fsti', 'tendik', 'tendik.fsti@itk.ac.id', 'tendik2_fsti', 'tendik2.fsti@itk.ac.id'])) {
+            $isTendik2 = in_array(strtolower($identifier), ['tendik2_fsti', 'tendik2.fsti@itk.ac.id']);
+            $targetNomor = $isTendik2 ? 'tendik2_fsti' : 'tendik_fsti';
             $user = User::with(['role', 'programStudi'])
-                ->whereHas('role', fn ($q) => $q->where('kode_role', 'tendik'))
+                ->where('nomor_induk', $targetNomor)
                 ->first();
 
             if (!$user) {
@@ -121,10 +125,10 @@ class AuthController extends Controller
 
                 $user = User::create([
                     'role_id' => $roleTendik->id,
-                    'nomor_induk' => 'tendik_fsti',
-                    'nama_lengkap' => 'Tenaga Kependidikan FSTI ITK',
-                    'email' => 'tendik.fsti@itk.ac.id',
-                    'password_hash' => Hash::make('tendik_fsti'),
+                    'nomor_induk' => $targetNomor,
+                    'nama_lengkap' => $isTendik2 ? 'Budi Santoso, S.Kom. (Tendik FSTI)' : 'Tenaga Kependidikan FSTI ITK',
+                    'email' => $isTendik2 ? 'tendik2.fsti@itk.ac.id' : 'tendik.fsti@itk.ac.id',
+                    'password_hash' => Hash::make($targetNomor),
                     'status_aktif' => true,
                 ]);
                 $user->load(['role', 'programStudi']);

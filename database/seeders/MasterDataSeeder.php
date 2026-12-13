@@ -217,6 +217,16 @@ class MasterDataSeeder extends Seeder
                 'status_aktif' => true,
             ],
             [
+                'role_id' => 4, // Tendik Tambahan
+                'program_studi_id' => null,
+                'nomor_induk' => 'tendik2_fsti',
+                'nama_lengkap' => 'Budi Santoso, S.Kom. (Tendik FSTI)',
+                'email' => 'tendik2.fsti@itk.ac.id',
+                'password_hash' => Hash::make('tendik2_fsti'),
+                'angkatan' => null,
+                'status_aktif' => true,
+            ],
+            [
                 'role_id' => 6, // Mitra
                 'program_studi_id' => null,
                 'nomor_induk' => 'mitra_fsti',
@@ -233,6 +243,16 @@ class MasterDataSeeder extends Seeder
                 'nama_lengkap' => 'Diskominfo Balikpapan (Mitra Pengguna Lulusan)',
                 'email' => 'mitra001@partner.id',
                 'password_hash' => Hash::make('MITRA001'),
+                'angkatan' => null,
+                'status_aktif' => true,
+            ],
+            [
+                'role_id' => 6, // Mitra Tambahan
+                'program_studi_id' => null,
+                'nomor_induk' => 'MITRA002',
+                'nama_lengkap' => 'PT Kaltim Prima Teknologi (Mitra Kerja Sama)',
+                'email' => 'mitra002@partner.id',
+                'password_hash' => Hash::make('MITRA002'),
                 'angkatan' => null,
                 'status_aktif' => true,
             ],
